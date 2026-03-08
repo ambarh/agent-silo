@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# ── Run Agent Sandbox (Docker) ───────────────────────────────────────────────
+#
+# Usage:
+#   ./run.sh                        # mounts current directory as /workspace
+#   ./run.sh /path/to/project       # mounts specified directory
+#   FIREWALL=off ./run.sh           # disable network firewall (full internet)
+#   NETWORK=none ./run.sh           # complete network isolation (no internet)
+#
+# ──────────────────────────────────────────────────────────────────────────────
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IMAGE_NAME="${AGENT_SANDBOX_IMAGE:-agent-sandbox}"
+TAG="${AGENT_SANDBOX_TAG:-latest}"
+PROJECT_SLUG="$(basename "${1:-$(pwd)}")"
+CONTAINER_NAME="agent-sandbox-${PROJECT_SLUG}"
+
+# Project directory: first arg, or current directory
+PROJECT_DIR="${1:-$(pwd)}"
+PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"  # resolve to absolute path
+
+if [ ! -d "$PROJECT_DIR" ]; then
+    echo "Error: ${PROJECT_DIR} is not a directory"
+    exit 1
+fi
+
+echo "╔══════════════════════════════════════════════════════════════╗"
+echo "║  Agent Sandbox — Docker                                     ║"
+echo "╠══════════════════════════════════════════════════════════════╣"
+echo "║  Project:   ${PROJECT_DIR}"
+echo "║  Image:     ${IMAGE_NAME}:${TAG}"
+echo "║  Container: ${CONTAINER_NAME}"
+echo "╚══════════════════════════════════════════════════════════════╝"
+echo ""
+
+# ── Build Docker arguments ───────────────────────────────────────────────────
+
+DOCKER_ARGS=(
+    run
+    -it
+    --rm
+    --name "${CONTAINER_NAME}"
+
+    # ── Filesystem: only the project directory ────────────────────────────
+    -v "${PROJECT_DIR}:/workspace"
+
+    # ── Persistent volumes (survive container restarts) ───────────────────
+    -v "agent-sandbox-history-${PROJECT_SLUG}:/commandhistory"
+    -v "agent-sandbox-claude-${PROJECT_SLUG}:/home/agent/.claude"
+    -v "agent-sandbox-gemini-${PROJECT_SLUG}:/home/agent/.gemini"
+
+    # ── Host credentials (read-only — auth files copied into volumes at startup)
+    -v "${HOME}/.claude:/home/agent/.claude-host:ro"
+    -v "${HOME}/.claude.json:/home/agent/.claude.json-host:ro"
+    -v "${HOME}/.gemini:/home/agent/.gemini-host:ro"
+
+    # ── Security hardening ────────────────────────────────────────────────
+    --cap-drop=ALL
+    # Add back NET_ADMIN + NET_RAW for iptables firewall inside container
+    --cap-add=NET_ADMIN
+    --cap-add=NET_RAW
+    # CHOWN + DAC_OVERRIDE + FOWNER: needed by entrypoint (as root) to copy
+    # host credentials into agent-owned directories. These capabilities are
+    # automatically dropped when the entrypoint switches to the agent user.
+    --cap-add=CHOWN
+    --cap-add=DAC_OVERRIDE
+    --cap-add=FOWNER
+    --cap-add=SETUID
+    --cap-add=SETGID
+    --security-opt=no-new-privileges
+
+    # ── API keys (pass from host environment) ─────────────────────────────
+    # Only keys that are set will be passed through
+)
+
+# Pass through API keys if they exist in the host environment
+[ -n "${ANTHROPIC_API_KEY:-}" ]    && DOCKER_ARGS+=(-e "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}")
+[ -n "${OPENAI_API_KEY:-}" ]       && DOCKER_ARGS+=(-e "OPENAI_API_KEY=${OPENAI_API_KEY}")
+[ -n "${GEMINI_API_KEY:-}" ]       && DOCKER_ARGS+=(-e "GEMINI_API_KEY=${GEMINI_API_KEY}")
+[ -n "${GOOGLE_API_KEY:-}" ]       && DOCKER_ARGS+=(-e "GOOGLE_API_KEY=${GOOGLE_API_KEY}")
+
+# ── Network mode ─────────────────────────────────────────────────────────────
+if [ "${NETWORK:-}" = "none" ]; then
+    echo "Network: FULLY ISOLATED (--network=none)"
+    DOCKER_ARGS+=(--network=none)
+    # Remove NET_ADMIN/NET_RAW caps since no network at all
+    # (they were added above but won't matter with --network=none)
+elif [ "${FIREWALL:-}" = "off" ]; then
+    echo "Network: UNRESTRICTED (firewall disabled)"
+    DOCKER_ARGS+=(-e "SKIP_FIREWALL=1")
+else
+    echo "Network: WHITELISTED (iptables firewall active)"
+fi
+
+# ── Optional: Git credentials (UNCOMMENT to enable — reduces isolation) ──────
+# DOCKER_ARGS+=(-v "${HOME}/.gitconfig:/home/agent/.gitconfig:ro")
+# DOCKER_ARGS+=(-v "${HOME}/.ssh:/home/agent/.ssh:ro")
+
+# ── Optional: Forward SSH agent (UNCOMMENT to enable) ────────────────────────
+# if [ -n "${SSH_AUTH_SOCK:-}" ]; then
+#     DOCKER_ARGS+=(-v "${SSH_AUTH_SOCK}:/ssh-agent" -e "SSH_AUTH_SOCK=/ssh-agent")
+# fi
+
+echo ""
+
+# ── Launch ───────────────────────────────────────────────────────────────────
+docker "${DOCKER_ARGS[@]}" "${IMAGE_NAME}:${TAG}"
