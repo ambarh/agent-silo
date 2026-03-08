@@ -1,0 +1,108 @@
+FROM debian:bookworm-slim
+
+ARG USERNAME=agent
+ARG USER_UID=1000
+ARG USER_GID=1000
+ARG GO_VERSION=1.26.1
+
+# ── System dependencies ──────────────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    wget \
+    sudo \
+    ca-certificates \
+    gnupg \
+    ripgrep \
+    fd-find \
+    jq \
+    tree \
+    htop \
+    unzip \
+    tmux \
+    zsh \
+    python3 \
+    python3-pip \
+    python3-venv \
+    less \
+    vim-tiny \
+    man-db \
+    iptables \
+    iproute2 \
+    dnsutils \
+    iputils-ping \
+    && ln -s /usr/bin/vim.tiny /usr/local/bin/vim \
+    && ln -s /usr/bin/vim.tiny /usr/local/bin/vi \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Install Go ───────────────────────────────────────────────────────────────
+RUN arch="$(dpkg --print-architecture)" \
+    && curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-${arch}.tar.gz" \
+       | tar -C /usr/local -xzf - \
+    && ln -s /usr/local/go/bin/go   /usr/local/bin/go \
+    && ln -s /usr/local/go/bin/gofmt /usr/local/bin/gofmt
+
+# ── Install Node.js (needed for Gemini CLI) ──────────────────────────────────
+ARG NODE_MAJOR=22
+RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Create non-root user ─────────────────────────────────────────────────────
+RUN groupadd --gid ${USER_GID} ${USERNAME} \
+    && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/zsh ${USERNAME}
+
+# ── Install Claude Code ───────────────────────────────────────────────────────
+# The installer places the binary in ~/.local/bin/claude.
+# We install as the non-root user so it lands in /home/agent/.local/bin/.
+USER ${USERNAME}
+RUN curl -fsSL https://claude.ai/install.sh | bash
+USER root
+
+# ── Install Gemini CLI ───────────────────────────────────────────────────────
+RUN npm install -g @google/gemini-cli
+
+# ── Copy firewall script ─────────────────────────────────────────────────────
+COPY init-firewall.sh /usr/local/bin/init-firewall.sh
+COPY whitelist.conf /etc/agent-sandbox/whitelist.conf
+RUN chmod +x /usr/local/bin/init-firewall.sh
+
+# ── Persist shell history across sessions via a volume ────────────────────────
+RUN mkdir -p /commandhistory \
+    && touch /commandhistory/.zsh_history \
+    && touch /commandhistory/.bash_history \
+    && chown -R ${USERNAME}:${USERNAME} /commandhistory
+
+# ── Agent config directories ──────────────────────────────────────────────────
+# Host credentials are mounted read-only at *-host paths; the entrypoint copies
+# them here so the agent user can read/write them regardless of UID remapping.
+RUN mkdir -p /home/${USERNAME}/.claude /home/${USERNAME}/.gemini \
+    && chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.claude /home/${USERNAME}/.gemini
+
+# ── Git config ──────────────────────────────────────────────────────────────
+# /workspace is bind-mounted and may appear owned by a different UID (e.g. root
+# in rootless Docker/Podman). Mark it safe so git doesn't refuse to operate.
+RUN git config --system --add safe.directory /workspace
+
+# ── Shell config ─────────────────────────────────────────────────────────────
+RUN echo 'export HISTFILE=/commandhistory/.zsh_history' >> /home/${USERNAME}/.zshrc \
+    && echo 'export HISTSIZE=10000' >> /home/${USERNAME}/.zshrc \
+    && echo 'export SAVEHIST=10000' >> /home/${USERNAME}/.zshrc \
+    && echo 'setopt SHARE_HISTORY' >> /home/${USERNAME}/.zshrc \
+    && echo 'export PATH=$HOME/.local/bin:$HOME/go/bin:$PATH' >> /home/${USERNAME}/.zshrc \
+    && echo 'export GOPATH=$HOME/go' >> /home/${USERNAME}/.zshrc \
+    && echo 'setopt PROMPT_SUBST' >> /home/${USERNAME}/.zshrc \
+    && echo 'export PROMPT="%F{cyan}sandbox%f:%F{yellow}%1~%f %# "' >> /home/${USERNAME}/.zshrc \
+    && echo 'cd /workspace 2>/dev/null' >> /home/${USERNAME}/.zshrc \
+    && chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.zshrc
+
+# ── Entrypoint ───────────────────────────────────────────────────────────────
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+# Entrypoint runs as root to set up firewall and copy credentials,
+# then drops to the agent user via runuser.
+WORKDIR /workspace
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["zsh"]

@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# ── Run Agent Sandbox (Podman — rootless) ────────────────────────────────────
+#
+# Podman runs rootless by default on Linux, providing an extra isolation layer:
+# even if an attacker escapes the container, they land as an unprivileged user
+# in a user namespace, not as host root.
+#
+# Usage:
+#   ./run-podman.sh                    # mounts current directory
+#   ./run-podman.sh /path/to/project   # mounts specified directory
+#   NETWORK=none ./run-podman.sh       # complete network isolation
+#
+# NOTE: iptables-based firewall inside a rootless Podman container requires
+# slirp4netns or pasta and may not work on all setups. If the firewall fails
+# to initialize, consider using NETWORK=none for strict isolation, or
+# FIREWALL=off if you accept full internet access.
+# ──────────────────────────────────────────────────────────────────────────────
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IMAGE_NAME="${AGENT_SANDBOX_IMAGE:-agent-sandbox}"
+TAG="${AGENT_SANDBOX_TAG:-latest}"
+PROJECT_SLUG="$(basename "${1:-$(pwd)}")"
+CONTAINER_NAME="agent-sandbox-${PROJECT_SLUG}"
+
+PROJECT_DIR="${1:-$(pwd)}"
+PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
+
+if [ ! -d "$PROJECT_DIR" ]; then
+    echo "Error: ${PROJECT_DIR} is not a directory"
+    exit 1
+fi
+
+echo "╔══════════════════════════════════════════════════════════════╗"
+echo "║  Agent Sandbox — Podman (rootless)                          ║"
+echo "╠══════════════════════════════════════════════════════════════╣"
+echo "║  Project:   ${PROJECT_DIR}"
+echo "║  Image:     ${IMAGE_NAME}:${TAG}"
+echo "║  Container: ${CONTAINER_NAME}"
+echo "╚══════════════════════════════════════════════════════════════╝"
+echo ""
+
+# ── Check if image exists, build if not ──────────────────────────────────────
+if ! podman image exists "${IMAGE_NAME}:${TAG}" 2>/dev/null; then
+    echo "Image not found. Building with podman..."
+    podman build \
+        --build-arg USER_UID="$(id -u)" \
+        --build-arg USER_GID="$(id -g)" \
+        -t "${IMAGE_NAME}:${TAG}" \
+        "${SCRIPT_DIR}"
+fi
+
+PODMAN_ARGS=(
+    run
+    -it
+    --rm
+    --name "${CONTAINER_NAME}"
+
+    # ── Filesystem ────────────────────────────────────────────────────────
+    -v "${PROJECT_DIR}:/workspace"
+    -v "agent-sandbox-history-${PROJECT_SLUG}:/commandhistory"
+    -v "agent-sandbox-claude-${PROJECT_SLUG}:/home/agent/.claude"
+    -v "agent-sandbox-gemini-${PROJECT_SLUG}:/home/agent/.gemini"
+
+    # ── Host credentials (read-only — auth files copied into volumes at startup)
+    -v "${HOME}/.claude:/home/agent/.claude-host:ro"
+    -v "${HOME}/.claude.json:/home/agent/.claude.json-host:ro"
+    -v "${HOME}/.gemini:/home/agent/.gemini-host:ro"
+
+    # ── Security ──────────────────────────────────────────────────────────
+    --cap-drop=ALL
+    --cap-add=NET_ADMIN
+    --cap-add=NET_RAW
+    --cap-add=CHOWN
+    --cap-add=DAC_OVERRIDE
+    --cap-add=FOWNER
+    --cap-add=SETUID
+    --cap-add=SETGID
+    --security-opt=no-new-privileges
+
+    # Map host UID 1:1 into container so bind-mounted files have correct ownership
+    --userns=keep-id
+)
+
+# Pass API keys
+[ -n "${ANTHROPIC_API_KEY:-}" ]    && PODMAN_ARGS+=(-e "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}")
+[ -n "${OPENAI_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "OPENAI_API_KEY=${OPENAI_API_KEY}")
+[ -n "${GEMINI_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "GEMINI_API_KEY=${GEMINI_API_KEY}")
+[ -n "${GOOGLE_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "GOOGLE_API_KEY=${GOOGLE_API_KEY}")
+
+# Network mode
+if [ "${NETWORK:-}" = "none" ]; then
+    echo "Network: FULLY ISOLATED (--network=none)"
+    PODMAN_ARGS+=(--network=none)
+elif [ "${FIREWALL:-}" = "off" ]; then
+    echo "Network: UNRESTRICTED (firewall disabled)"
+    PODMAN_ARGS+=(-e "SKIP_FIREWALL=1")
+else
+    echo "Network: WHITELISTED (iptables firewall — may need --cap-add in rootless mode)"
+fi
+
+echo ""
+podman "${PODMAN_ARGS[@]}" "${IMAGE_NAME}:${TAG}"
