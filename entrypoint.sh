@@ -68,16 +68,31 @@ done
 
 # ── Kiro CLI auth ───────────────────────────────────────────────────────
 # Kiro CLI stores auth tokens in a SQLite database at
-# ~/.local/share/kiro-cli/data.sqlite3. Copy from host mount if present.
-if [ -d "${AGENT_HOME}/.local/share/kiro-cli-host" ]; then
-    mkdir -p "${AGENT_HOME}/.local/share/kiro-cli"
-    if [ -f "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" ]; then
-        cp --no-preserve=ownership "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" \
+# ~/.local/share/kiro-cli/data.sqlite3. We preserve the container's database
+# (with history/state) but refresh auth tokens from the host on every startup.
+mkdir -p "${AGENT_HOME}/.local/share/kiro-cli"
+if [ -f "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" ] && \
+   command -v sqlite3 &>/dev/null; then
+    # Copy host DB to temp location
+    cp --no-preserve=ownership "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" \
+        "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3"
+    
+    # If container DB doesn't exist, use host DB as starting point
+    if [ ! -f "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" ]; then
+        mv "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3" \
             "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3"
+    else
+        # Refresh auth tokens from host into container DB
+        sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" <<EOF
+ATTACH DATABASE '${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3' AS host;
+DELETE FROM auth_kv WHERE key LIKE 'kirocli:%:token';
+INSERT OR REPLACE INTO auth_kv SELECT * FROM host.auth_kv WHERE key LIKE 'kirocli:%:token';
+DETACH DATABASE host;
+EOF
+        rm -f "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3"
     fi
-    # SQLite needs write access to the directory for WAL/journal files
-    chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
 fi
+chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
 # Copy ~/.kiro settings (MCP config, agents, etc.) if present
 if [ -d "${AGENT_HOME}/.kiro-host" ]; then
     mkdir -p "${AGENT_HOME}/.kiro"
