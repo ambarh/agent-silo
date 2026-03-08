@@ -22,6 +22,12 @@ cleanup_credentials() {
     rm -f "${AGENT_HOME}/.claude.json"
     rm -f "${AGENT_HOME}/.gemini/oauth_creds.json"
     rm -f "${AGENT_HOME}/.gemini/google_accounts.json"
+    # Note: Kiro CLI credentials live in data.sqlite3 alongside session data,
+    # so we can't delete the whole DB. Instead we clear just the auth tokens.
+    if command -v sqlite3 &>/dev/null && [ -f "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" ]; then
+        sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" \
+            "DELETE FROM auth_kv WHERE key = 'kirocli:odic:token';" 2>/dev/null || true
+    fi
 }
 trap cleanup_credentials EXIT
 
@@ -59,6 +65,22 @@ for f in oauth_creds.json google_accounts.json; do
     fi
 done
 
+# ── Kiro CLI auth ───────────────────────────────────────────────────────
+# Kiro CLI stores auth tokens in a SQLite database at
+# ~/.local/share/kiro-cli/data.sqlite3. Copy from host mount if present.
+if [ -f "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" ]; then
+    mkdir -p "${AGENT_HOME}/.local/share/kiro-cli"
+    cp --no-preserve=ownership "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" \
+        "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3"
+    # SQLite needs write access to the directory for WAL/journal files
+    chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
+fi
+# Copy ~/.kiro settings (MCP config, agents, etc.) if present
+if [ -d "${AGENT_HOME}/.kiro-host" ]; then
+    cp -a --no-preserve=ownership "${AGENT_HOME}/.kiro-host/." "${AGENT_HOME}/.kiro/"
+    chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.kiro"
+fi
+
 # ── Initialize firewall (needs root for iptables) ────────────────────────────
 if [ "${SKIP_FIREWALL:-}" = "1" ]; then
     echo "Firewall: SKIPPED (SKIP_FIREWALL=1)"
@@ -91,6 +113,7 @@ echo "║  Host filesystem is NOT accessible                          ║"
 echo "║                                                             ║"
 echo "║  Start your agent:                                          ║"
 echo "║    claude --dangerously-skip-permissions                    ║"
+echo "║    kiro-cli                                                 ║"
 echo "║                                                             ║"
 echo "║  Your local IDE sees all file changes in real time.         ║"
 echo "╚══════════════════════════════════════════════════════════════╝"
