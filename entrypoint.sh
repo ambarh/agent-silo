@@ -22,11 +22,12 @@ cleanup_credentials() {
     rm -f "${AGENT_HOME}/.claude.json"
     rm -f "${AGENT_HOME}/.gemini/oauth_creds.json"
     rm -f "${AGENT_HOME}/.gemini/google_accounts.json"
-    # Note: Kiro CLI credentials live in data.sqlite3 alongside session data,
-    # so we can't delete the whole DB. Instead we clear just the auth tokens.
+    # Kiro CLI: Clear auth tokens from SQLite database (auth_kv table stores key-value pairs
+    # where keys follow pattern 'kirocli:*:token'). We preserve non-auth data like history,
+    # conversations, and state which live in separate tables.
     if command -v sqlite3 &>/dev/null && [ -f "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" ]; then
         sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" \
-            "DELETE FROM auth_kv WHERE key = 'kirocli:odic:token';" 2>/dev/null || true
+            "DELETE FROM auth_kv WHERE key LIKE 'kirocli:%:token';" 2>/dev/null || true
     fi
 }
 trap cleanup_credentials EXIT
@@ -68,15 +69,18 @@ done
 # ── Kiro CLI auth ───────────────────────────────────────────────────────
 # Kiro CLI stores auth tokens in a SQLite database at
 # ~/.local/share/kiro-cli/data.sqlite3. Copy from host mount if present.
-if [ -f "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" ]; then
+if [ -d "${AGENT_HOME}/.local/share/kiro-cli-host" ]; then
     mkdir -p "${AGENT_HOME}/.local/share/kiro-cli"
-    cp --no-preserve=ownership "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" \
-        "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3"
+    if [ -f "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" ]; then
+        cp --no-preserve=ownership "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" \
+            "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3"
+    fi
     # SQLite needs write access to the directory for WAL/journal files
     chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
 fi
 # Copy ~/.kiro settings (MCP config, agents, etc.) if present
 if [ -d "${AGENT_HOME}/.kiro-host" ]; then
+    mkdir -p "${AGENT_HOME}/.kiro"
     cp -a --no-preserve=ownership "${AGENT_HOME}/.kiro-host/." "${AGENT_HOME}/.kiro/"
     chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.kiro"
 fi
