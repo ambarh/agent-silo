@@ -1,0 +1,28 @@
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+test/tmp/
+*.log
+
+# Credentials (should never be committed)
+.credentials.json
+oauth_creds.json
+google_accounts.json
+*.pem
+*.key
+
+# Docker
+.dockerignore
+
+# Temporary files
+*.tmp
+*.bak
