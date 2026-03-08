@@ -64,12 +64,14 @@ EOF
   
   cat > "${TEST_TEMP_DIR}/iptables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/iptables-restore"
   
   cat > "${TEST_TEMP_DIR}/ip6tables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/ip6tables-restore"
@@ -84,12 +86,14 @@ EOF
   
   cat > "${TEST_TEMP_DIR}/iptables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/iptables-restore"
   
   cat > "${TEST_TEMP_DIR}/ip6tables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/ip6tables-restore"
@@ -113,12 +117,14 @@ EOF
   
   cat > "${TEST_TEMP_DIR}/iptables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/iptables-restore"
   
   cat > "${TEST_TEMP_DIR}/ip6tables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/ip6tables-restore"
@@ -149,12 +155,14 @@ EOF
   
   cat > "${TEST_TEMP_DIR}/iptables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/iptables-restore"
   
   cat > "${TEST_TEMP_DIR}/ip6tables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/ip6tables-restore"
@@ -186,6 +194,7 @@ EOF
   
   cat > "${TEST_TEMP_DIR}/ip6tables-restore" << 'EOF'
 #!/bin/bash
+cat > /dev/null
 exit 0
 EOF
   chmod +x "${TEST_TEMP_DIR}/ip6tables-restore"
