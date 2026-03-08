@@ -22,6 +22,13 @@ cleanup_credentials() {
     rm -f "${AGENT_HOME}/.claude.json"
     rm -f "${AGENT_HOME}/.gemini/oauth_creds.json"
     rm -f "${AGENT_HOME}/.gemini/google_accounts.json"
+    # Kiro CLI: Clear auth tokens from SQLite database (auth_kv table stores key-value pairs
+    # where keys follow pattern 'kirocli:*:token'). We preserve non-auth data like history,
+    # conversations, and state which live in separate tables.
+    if command -v sqlite3 &>/dev/null && [ -f "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" ]; then
+        sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" \
+            "DELETE FROM auth_kv WHERE key LIKE 'kirocli:%:token';" 2>/dev/null || true
+    fi
 }
 trap cleanup_credentials EXIT
 
@@ -59,6 +66,40 @@ for f in oauth_creds.json google_accounts.json; do
     fi
 done
 
+# ── Kiro CLI auth ───────────────────────────────────────────────────────
+# Kiro CLI stores auth tokens in a SQLite database at
+# ~/.local/share/kiro-cli/data.sqlite3. We preserve the container's database
+# (with history/state) but refresh auth tokens from the host on every startup.
+mkdir -p "${AGENT_HOME}/.local/share/kiro-cli"
+if [ -f "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" ] && \
+   command -v sqlite3 &>/dev/null; then
+    # Copy host DB to temp location
+    cp --no-preserve=ownership "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" \
+        "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3"
+    
+    # If container DB doesn't exist, use host DB as starting point
+    if [ ! -f "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" ]; then
+        mv "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3" \
+            "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3"
+    else
+        # Refresh auth tokens from host into container DB
+        sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" <<EOF
+ATTACH DATABASE '${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3' AS host;
+DELETE FROM auth_kv WHERE key LIKE 'kirocli:%:token';
+INSERT OR REPLACE INTO auth_kv SELECT * FROM host.auth_kv WHERE key LIKE 'kirocli:%:token';
+DETACH DATABASE host;
+EOF
+        rm -f "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3"
+    fi
+fi
+chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
+# Copy ~/.kiro settings (MCP config, agents, etc.) if present
+if [ -d "${AGENT_HOME}/.kiro-host" ]; then
+    mkdir -p "${AGENT_HOME}/.kiro"
+    cp -a --no-preserve=ownership "${AGENT_HOME}/.kiro-host/." "${AGENT_HOME}/.kiro/"
+    chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.kiro"
+fi
+
 # ── Initialize firewall (needs root for iptables) ────────────────────────────
 if [ "${SKIP_FIREWALL:-}" = "1" ]; then
     echo "Firewall: SKIPPED (SKIP_FIREWALL=1)"
@@ -91,6 +132,7 @@ echo "║  Host filesystem is NOT accessible                          ║"
 echo "║                                                             ║"
 echo "║  Start your agent:                                          ║"
 echo "║    claude --dangerously-skip-permissions                    ║"
+echo "║    kiro-cli                                                 ║"
 echo "║                                                             ║"
 echo "║  Your local IDE sees all file changes in real time.         ║"
 echo "╚══════════════════════════════════════════════════════════════╝"
