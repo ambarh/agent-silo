@@ -61,11 +61,15 @@ PODMAN_ARGS=(
     -v "agent-sandbox-history-${PROJECT_SLUG}:/commandhistory"
     -v "agent-sandbox-claude-${PROJECT_SLUG}:/home/agent/.claude"
     -v "agent-sandbox-gemini-${PROJECT_SLUG}:/home/agent/.gemini"
+    -v "agent-sandbox-kiro-${PROJECT_SLUG}:/home/agent/.kiro"
+    -v "agent-sandbox-kiro-data-${PROJECT_SLUG}:/home/agent/.local/share/kiro-cli"
 
     # ── Host credentials (read-only — auth files copied into volumes at startup)
     -v "${HOME}/.claude:/home/agent/.claude-host:ro"
     -v "${HOME}/.claude.json:/home/agent/.claude.json-host:ro"
     -v "${HOME}/.gemini:/home/agent/.gemini-host:ro"
+    -v "${HOME}/.kiro:/home/agent/.kiro-host:ro"
+    -v "${HOME}/.local/share/kiro-cli:/home/agent/.local/share/kiro-cli-host:ro"
 
     # ── Security ──────────────────────────────────────────────────────────
     --cap-drop=ALL
@@ -87,6 +91,7 @@ PODMAN_ARGS=(
 [ -n "${OPENAI_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "OPENAI_API_KEY=${OPENAI_API_KEY}")
 [ -n "${GEMINI_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "GEMINI_API_KEY=${GEMINI_API_KEY}")
 [ -n "${GOOGLE_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "GOOGLE_API_KEY=${GOOGLE_API_KEY}")
+
 
 # Network mode
 if [ "${NETWORK:-}" = "none" ]; then

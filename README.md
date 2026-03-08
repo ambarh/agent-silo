@@ -1,8 +1,8 @@
 # Agent Sandbox: Secure Container for AI Coding Assistants
 
 A plain Docker/Podman container setup that isolates AI coding agents (Claude Code,
-Gemini CLI, etc.) from your host machine while letting you edit code normally in
-your local JetBrains IDE (or any editor).
+Gemini CLI, Kiro CLI, etc.) from your host machine while letting you edit code
+normally in your local JetBrains IDE (or any editor).
 
 ## Architecture
 
@@ -26,6 +26,7 @@ your local JetBrains IDE (or any editor).
 │  │  Agent runs here:         │      │
 │  │  - claude --dangerously-  │      │
 │  │    skip-permissions       │      │
+│  │  - kiro-cli               │      │
 │  │  - gemini-cli             │      │
 │  │  - codex                  │      │
 │  │                           │      │
@@ -44,7 +45,7 @@ your local JetBrains IDE (or any editor).
 ## What's Protected
 
 - **Filesystem**: The container can only see `/workspace` (your project) and
-  agent config directories (`~/.claude`, `~/.gemini`) — not your home directory,
+  agent config directories (`~/.claude`, `~/.gemini`, `~/.kiro`) — not your home directory,
   SSH keys, browser data, or anything else.
 - **Network**: Outbound connections are restricted to a whitelist (LLM APIs,
   package registries, GitHub). Everything else is blocked.
@@ -56,7 +57,7 @@ your local JetBrains IDE (or any editor).
 ## What's NOT Protected
 
 - Files inside the mounted project directory (including `.env` files).
-- Agent credentials (`~/.claude`, `~/.gemini`) are bind-mounted from the host.
+- Agent credentials (`~/.claude`, `~/.gemini`, `~/.kiro`) are bind-mounted from the host.
 - Git credentials if you mount them (optional — disabled by default).
 - Data exfiltration via DNS is theoretically possible.
 - Only use this with repositories you trust.
