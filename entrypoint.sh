@@ -12,6 +12,19 @@ set -euo pipefail
 AGENT_USER="agent"
 AGENT_HOME="/home/${AGENT_USER}"
 
+# ── Clean up copied credentials on exit ───────────────────────────────────
+# Credentials are copied from read-only host mounts into writable locations
+# for the session. Remove them when the container stops so they don't persist
+# in the named volumes across sessions (a compromised future session could
+# read stale tokens).
+cleanup_credentials() {
+    rm -f "${AGENT_HOME}/.claude/.credentials.json"
+    rm -f "${AGENT_HOME}/.claude.json"
+    rm -f "${AGENT_HOME}/.gemini/oauth_creds.json"
+    rm -f "${AGENT_HOME}/.gemini/google_accounts.json"
+}
+trap cleanup_credentials EXIT
+
 # ── Fix /workspace ownership for rootless Docker/Podman ──────────────────────
 # Bind-mounted directories appear owned by root due to UID remapping. Add the
 # agent user to the owning group so it can read/write the project files.
@@ -56,7 +69,7 @@ else
         # are picked up without restarting the container.
         ( while true; do
               sleep 900
-              /usr/local/bin/init-firewall.sh 2>/dev/null || true
+              QUIET=1 /usr/local/bin/init-firewall.sh || true
           done ) &
     else
         echo ""
