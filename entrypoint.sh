@@ -38,6 +38,9 @@ trap cleanup_credentials EXIT
 WORKSPACE_GID="$(stat -c '%g' /workspace)"
 usermod -aG "$WORKSPACE_GID" "${AGENT_USER}"
 
+# Fix ownership of any root-owned files in /workspace (e.g., from git operations)
+chown -R "${AGENT_USER}:${AGENT_USER}" /workspace 2>/dev/null || true
+
 # ── Copy host credentials ────────────────────────────────────────────────────
 # Host directories are bind-mounted read-only at *-host paths. We copy their
 # contents into agent-owned directories to handle UID remapping in rootless
