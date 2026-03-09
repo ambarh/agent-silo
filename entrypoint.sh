@@ -32,11 +32,29 @@ cleanup_credentials() {
 }
 trap cleanup_credentials EXIT
 
-# ── Fix /workspace ownership for rootless Docker/Podman ──────────────────────
-# Bind-mounted directories appear owned by root due to UID remapping. Add the
-# agent user to the owning group so it can read/write the project files.
+# ── Match /workspace ownership ───────────────────────────────────────────────
+# To ensure files created in the container have the correct ownership on the
+# host, we adjust the agent user's UID and GID to match the /workspace directory.
+# This handles both rootful Docker and rootless Podman (with --userns=keep-id).
+WORKSPACE_UID="$(stat -c '%u' /workspace)"
 WORKSPACE_GID="$(stat -c '%g' /workspace)"
-usermod -aG "$WORKSPACE_GID" "${AGENT_USER}"
+AGENT_UID="$(id -u "${AGENT_USER}")"
+AGENT_GID="$(id -g "${AGENT_USER}")"
+
+if [ "$WORKSPACE_UID" != "0" ] && [ "$WORKSPACE_UID" != "$AGENT_UID" ]; then
+    echo "Updating ${AGENT_USER} UID to ${WORKSPACE_UID} (matches host user)"
+    usermod -o -u "$WORKSPACE_UID" "${AGENT_USER}"
+fi
+
+if [ "$WORKSPACE_GID" != "0" ] && [ "$WORKSPACE_GID" != "$AGENT_GID" ]; then
+    echo "Updating ${AGENT_USER} GID to ${WORKSPACE_GID} (matches host group)"
+    groupmod -o -g "$WORKSPACE_GID" "${AGENT_USER}" 2>/dev/null || true
+    usermod -g "$WORKSPACE_GID" "${AGENT_USER}" 2>/dev/null || true
+fi
+
+# Ensure the agent user owns its own home and persistent volumes after UID/GID change.
+# We ignore errors on read-only host mounts.
+chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}" /commandhistory 2>/dev/null || true
 
 # ── Copy host credentials ────────────────────────────────────────────────────
 # Host directories are bind-mounted read-only at *-host paths. We copy their
@@ -138,5 +156,19 @@ echo "║  Your local IDE sees all file changes in real time.         ║"
 echo "╚══════════════════════════════════════════════════════════════╝"
 echo ""
 
-# Drop to the unprivileged agent user and execute CMD (defaults to zsh)
-exec runuser -u "${AGENT_USER}" -- "$@"
+# ── Drop Privileges ──────────────────────────────────────────────────────────
+# If /workspace is owned by root (UID 0), we stay as root. In rootless Docker/
+# Podman, "root" inside the container is actually the host user. Staying as
+# root ensures created files have the correct ownership on the host.
+# Otherwise, we drop to the agent user (whose UID/GID we matched above).
+
+if [ "$(id -u)" = "0" ] && [ "$WORKSPACE_UID" = "0" ]; then
+    echo "Running as root to match workspace ownership (host user mapping)."
+    # Root uses the agent's home directory to access all installed tools and config.
+    export HOME="${AGENT_HOME}"
+    export USER=root
+    exec "$@"
+else
+    # Drop to the unprivileged agent user
+    exec runuser -u "${AGENT_USER}" -- "$@"
+fi

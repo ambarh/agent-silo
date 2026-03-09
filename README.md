@@ -28,61 +28,63 @@ normally in your local JetBrains IDE (or any editor).
 │  │  Agent runs here:         │      │
 │  │  - claude --dangerously-  │      │
 │  │    skip-permissions       │      │
+│  │  - gemini --yolo          │      │
 │  │  - kiro-cli               │      │
-│  │  - gemini-cli             │      │
-│  │  - codex                  │      │
 │  │                           │      │
 │  │  ┌─────────────────────┐  │      │
 │  │  │ Firewall (iptables) │  │      │
 │  │  │ whitelist-only      │  │      │
 │  │  └─────────────────────┘  │      │
 │  │                           │      │
-│  │  Non-root user, dropped   │      │
-│  │  capabilities, no-new-    │      │
-│  │  privileges               │      │
+│  │  Dynamic user matching    │      │
+│  │  (matches your host UID)  │      │
 │  └───────────────────────────┘      │
 └─────────────────────────────────────┘
 ```
 
 ## What's Protected
 
-- **Filesystem**: The container can only see `/workspace` (your project) and
-  agent config directories (`~/.claude`, `~/.gemini`, `~/.kiro`) — not your home directory,
-  SSH keys, browser data, or anything else.
+- **Host Filesystem**: The container can only see `/workspace` (your project) and
+  agent config directories (`~/.claude`, etc.) — not your home directory,
+  SSH keys, or browser data.
 - **Network**: Outbound connections are restricted to a whitelist (LLM APIs,
   package registries, GitHub). Everything else is blocked.
-- **Privileges**: Container runs as a non-root user with all Linux capabilities
-  dropped and privilege escalation disabled.
 - **Blast radius**: If the agent does something destructive, only the container
-  and the mounted project directory are affected. Your host is untouched.
+  and the mounted project directory are affected. Your host OS is untouched.
+
+## File Ownership & Permissions
+
+To ensure that files created inside the container are owned by you on the host (and don't break `git` or your IDE), the sandbox dynamically matches your UID/GID:
+
+- **Rootless (Docker/Podman)**: You map to `root` (UID 0) inside the container. The agent runs as `root` to preserve host ownership parity.
+- **Rootful (Docker)**: The agent user's UID/GID is modified to match your host UID/GID exactly.
+
+### Trade-offs (The "Cons")
+- **Internal Hardening**: When running as `root` (in rootless mode), the agent can modify the container's *internal* system files (like `/etc` or `/usr/bin`).
+- **Capability Persistence**: Capabilities like `NET_ADMIN` (required for the firewall) are retained by the agent process when running as root.
+- **Tool Compatibility**: Rare tools may warn about running as UID 0, though the sandbox sets `$HOME` and `$USER` to mimic a standard environment.
 
 ## What's NOT Protected
 
 - Files inside the mounted project directory (including `.env` files).
-- Agent credentials (`~/.claude`, `~/.gemini`, `~/.kiro`) are bind-mounted from the host.
-- Git credentials if you mount them (optional — disabled by default).
+- Agent credentials (`~/.claude`, etc.) are bind-mounted from the host.
 - Data exfiltration via DNS is theoretically possible.
-- Only use this with repositories you trust.
-
-## Prerequisites
-
-- Docker or Podman installed on your Linux machine
-- An API key for your coding agent (e.g., `ANTHROPIC_API_KEY`)
+- **Trust**: Only use this with repositories you trust.
 
 ## Quick Start
 
 ```bash
-# 1. Build the image (once)
+# 1. Build the image
 ./build.sh
 
-# 2. Run the agent sandbox in your project directory
+# 2. Run in your project directory
 cd ~/projects/my-app
 /path/to/agent-sandbox/run.sh
 
 # 3. Inside the container, start your agent
 claude --dangerously-skip-permissions
-
-# 4. Edit code in your JetBrains IDE as normal — changes sync instantly
+# OR
+gemini --yolo
 ```
 
 ## Files
@@ -124,21 +126,8 @@ See [test/README.md](test/README.md) for detailed testing documentation.
 ## Customization
 
 ### Adding domains to the network whitelist
-
 Edit `whitelist.conf` to add domains your project needs (e.g., private registries,
-cloud APIs). Then rebuild or restart the container.
-
-### Changing the base image
-
-Edit the `FROM` line in `Dockerfile` to use a different base (e.g., a Python or
-Java image) depending on your project's language.
-
-### Mounting git credentials (optional, reduces isolation)
-
-If you need `git push` from inside the container, uncomment the git credential
-mount lines in `run.sh`. Be aware this exposes your git identity to the agent.
+cloud APIs). Then restart the container.
 
 ### Using with Podman
-
-Use `run-podman.sh` instead of `run.sh`. Podman runs rootless by default on
-Linux, which adds an extra layer of host protection.
+Use `run-podman.sh`. Podman runs rootless by default on Linux, which adds an extra layer of host protection: even if an attacker escapes the container, they land as an unprivileged user on your host.
