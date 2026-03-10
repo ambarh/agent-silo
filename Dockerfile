@@ -55,7 +55,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     bat \
     fzf \
     zoxide \
-    git-delta \
     && ln -s /usr/bin/batcat /usr/local/bin/bat \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
     && ln -s /usr/bin/vim /usr/local/bin/vi \
@@ -96,8 +95,10 @@ USER root
 
 # ── Install Python tools ─────────────────────────────────────────────────────
 USER ${USERNAME}
-RUN pip install --no-cache-dir ruff black pylint uv
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+RUN /home/${USERNAME}/.local/bin/uv tool install ruff
+RUN /home/${USERNAME}/.local/bin/uv tool install black
+RUN /home/${USERNAME}/.local/bin/uv tool install pylint
 USER root
 
 # ── Install Claude Code ───────────────────────────────────────────────────────
