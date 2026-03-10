@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-WHITELIST_FILE="/etc/agent-sandbox/whitelist.conf"
+WHITELIST_FILE="${WHITELIST_FILE:-/etc/agent-sandbox/whitelist.conf}"
 RESOLVED=0
 FAILED=0
 TOTAL=0

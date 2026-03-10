@@ -1,6 +1,8 @@
 # Agent Sandbox: Secure Container for AI Coding Assistants
 
-A Docker/Podman container setup that isolates AI coding agents (Claude Code,
+[![Tests](https://github.com/ambarh/agent-dev-utils/actions/workflows/test.yml/badge.svg)](https://github.com/ambarh/agent-dev-utils/actions/workflows/test.yml)
+
+A plain Docker/Podman container setup that isolates AI coding agents (Claude Code,
 Gemini CLI, Kiro CLI, etc.) from your host machine while letting you edit code
 normally in your local JetBrains IDE (or any editor).
 
@@ -84,6 +86,42 @@ claude --dangerously-skip-permissions
 # OR
 gemini --yolo
 ```
+
+## Files
+
+| File                 | Purpose                                              |
+|----------------------|------------------------------------------------------|
+| `Dockerfile`         | Container image with agent tooling                   |
+| `init-firewall.sh`   | Network whitelist (runs at container start)           |
+| `build.sh`           | Builds the Docker image                              |
+| `run.sh`             | Launches the container with security flags            |
+| `run-podman.sh`      | Podman variant (rootless by default)                  |
+| `whitelist.conf`     | Editable domain whitelist for the firewall            |
+
+## Testing
+
+This project has comprehensive test coverage using [Bats (Bash Automated Testing System)](https://github.com/bats-core/bats-core).
+
+### Quick Start
+
+```bash
+# Run all tests
+./test/bats/bin/bats test/
+
+# Run only unit tests (fast, no Docker required)
+./test/bats/bin/bats test/unit/
+
+# Run integration tests (requires Docker)
+./test/bats/bin/bats test/integration/
+```
+
+### Test Structure
+
+- **Unit tests** (`test/unit/`): Fast, isolated tests with mocked dependencies
+- **Integration tests** (`test/integration/`): Full Docker container tests
+- **CI/CD**: Automated testing on every push via GitHub Actions
+
+See [test/README.md](test/README.md) for detailed testing documentation.
 
 ## Customization
 
