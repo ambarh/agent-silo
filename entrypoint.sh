@@ -69,6 +69,7 @@ if [ -f "${AGENT_HOME}/.claude-host/.credentials.json" ]; then
     cp --no-preserve=ownership "${AGENT_HOME}/.claude-host/.credentials.json" \
         "${AGENT_HOME}/.claude/.credentials.json"
     chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.claude/.credentials.json"
+    chmod 600 "${AGENT_HOME}/.claude/.credentials.json"
 fi
 
 # Copy onboarding/account state from host. This file lives in $HOME (not inside
@@ -76,6 +77,7 @@ fi
 if [ -f "${AGENT_HOME}/.claude.json-host" ]; then
     cp --no-preserve=ownership "${AGENT_HOME}/.claude.json-host" "${AGENT_HOME}/.claude.json"
     chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.claude.json"
+    chmod 600 "${AGENT_HOME}/.claude.json"
 fi
 
 # ── Gemini CLI auth ──────────────────────────────────────────────────────────
@@ -84,6 +86,7 @@ for f in oauth_creds.json google_accounts.json; do
         cp --no-preserve=ownership "${AGENT_HOME}/.gemini-host/${f}" \
             "${AGENT_HOME}/.gemini/${f}"
         chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.gemini/${f}"
+        chmod 600 "${AGENT_HOME}/.gemini/${f}"
     fi
 done
 
@@ -114,6 +117,7 @@ EOF
     fi
 fi
 chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
+chmod 600 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" 2>/dev/null || true
 # Copy ~/.kiro settings (MCP config, agents, etc.) if present
 if [ -d "${AGENT_HOME}/.kiro-host" ]; then
     mkdir -p "${AGENT_HOME}/.kiro"
