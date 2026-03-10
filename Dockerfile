@@ -19,21 +19,53 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tree \
     htop \
     unzip \
+    zip \
+    rsync \
     tmux \
     zsh \
     python3 \
     python3-pip \
     python3-venv \
     less \
-    vim-tiny \
+    vim \
+    nano \
     man-db \
     iptables \
     sqlite3 \
     iproute2 \
     dnsutils \
     iputils-ping \
-    && ln -s /usr/bin/vim.tiny /usr/local/bin/vim \
-    && ln -s /usr/bin/vim.tiny /usr/local/bin/vi \
+    netcat-openbsd \
+    socat \
+    make \
+    build-essential \
+    pkg-config \
+    libssl-dev \
+    zlib1g-dev \
+    libbz2-dev \
+    libreadline-dev \
+    libsqlite3-dev \
+    libncursesw5-dev \
+    xz-utils \
+    tk-dev \
+    libxml2-dev \
+    libxmlsec1-dev \
+    libffi-dev \
+    liblzma-dev \
+    bat \
+    fzf \
+    zoxide \
+    git-delta \
+    && ln -s /usr/bin/batcat /usr/local/bin/bat \
+    && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && ln -s /usr/bin/vim /usr/local/bin/vi \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Install GitHub CLI ───────────────────────────────────────────────────────
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+    && apt-get update && apt-get install -y gh \
     && rm -rf /var/lib/apt/lists/*
 
 # ── Install Go ───────────────────────────────────────────────────────────────
@@ -47,14 +79,26 @@ RUN arch="$(dpkg --print-architecture)" \
 ARG NODE_MAJOR=22
 RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
+    && npm install -g pnpm typescript ts-node \
     && rm -rf /var/lib/apt/lists/*
 
 # ── Global PATH ─────────────────────────────────────────────────────────────
-ENV PATH="/home/${USERNAME}/.local/bin:/home/${USERNAME}/go/bin:/usr/local/go/bin:${PATH}"
+ENV PATH="/home/${USERNAME}/.local/bin:/home/${USERNAME}/go/bin:/home/${USERNAME}/.cargo/bin:/usr/local/go/bin:${PATH}"
 
 # ── Create non-root user ─────────────────────────────────────────────────────
 RUN groupadd --gid ${USER_GID} ${USERNAME} \
     && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/zsh ${USERNAME}
+
+# ── Install Rust ──────────────────────────────────────────────────────────────
+USER ${USERNAME}
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+USER root
+
+# ── Install Python tools ─────────────────────────────────────────────────────
+USER ${USERNAME}
+RUN pip install --no-cache-dir ruff black pylint uv
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+USER root
 
 # ── Install Claude Code ───────────────────────────────────────────────────────
 # The installer places the binary in ~/.local/bin/claude.
@@ -100,10 +144,11 @@ RUN echo 'export HISTFILE=/commandhistory/.zsh_history' >> /home/${USERNAME}/.zs
     && echo 'export HISTSIZE=10000' >> /home/${USERNAME}/.zshrc \
     && echo 'export SAVEHIST=10000' >> /home/${USERNAME}/.zshrc \
     && echo 'setopt SHARE_HISTORY' >> /home/${USERNAME}/.zshrc \
-    && echo 'export PATH=$HOME/.local/bin:$HOME/go/bin:$PATH' >> /home/${USERNAME}/.zshrc \
+    && echo 'export PATH=$HOME/.local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH' >> /home/${USERNAME}/.zshrc \
     && echo 'export GOPATH=$HOME/go' >> /home/${USERNAME}/.zshrc \
     && echo 'setopt PROMPT_SUBST' >> /home/${USERNAME}/.zshrc \
     && echo 'export PROMPT="%F{cyan}sandbox%f:%F{yellow}%1~%f %# "' >> /home/${USERNAME}/.zshrc \
+    && echo 'eval "$(zoxide init zsh)"' >> /home/${USERNAME}/.zshrc \
     && echo 'cd /workspace 2>/dev/null' >> /home/${USERNAME}/.zshrc \
     && chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.zshrc
 
