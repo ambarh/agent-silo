@@ -49,6 +49,9 @@ RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
+# ── Global PATH ─────────────────────────────────────────────────────────────
+ENV PATH="/home/${USERNAME}/.local/bin:/home/${USERNAME}/go/bin:/usr/local/go/bin:${PATH}"
+
 # ── Create non-root user ─────────────────────────────────────────────────────
 RUN groupadd --gid ${USER_GID} ${USERNAME} \
     && useradd --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/zsh ${USERNAME}

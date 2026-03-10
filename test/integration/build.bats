@@ -18,6 +18,9 @@ load '../test_helper/setup'
   run docker run --rm -e SKIP_FIREWALL=1 agent-sandbox:latest which claude
   assert_success
   
+  run docker run --rm -e SKIP_FIREWALL=1 agent-sandbox:latest which gemini
+  assert_success
+  
   run docker run --rm -e SKIP_FIREWALL=1 agent-sandbox:latest which kiro-cli
   assert_success
   
