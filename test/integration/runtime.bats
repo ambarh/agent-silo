@@ -28,6 +28,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/workspace:/workspace" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     cat /workspace/test.txt
   assert_success
@@ -40,6 +41,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/workspace:/workspace" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "echo 'written by agent' > /workspace/output.txt && cat /workspace/output.txt"
   assert_success
