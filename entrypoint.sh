@@ -12,6 +12,9 @@ set -euo pipefail
 AGENT_USER="agent"
 AGENT_HOME="/home/${AGENT_USER}"
 
+# ── Logging helper (silent when QUIET=1) ────────────────────────────────────
+log() { [ "${QUIET:-0}" = "1" ] || echo "$@"; }
+
 # ── Clean up copied credentials on exit ───────────────────────────────────
 # Credentials are copied from read-only host mounts into writable locations
 # for the session. Remove them when the container stops so they don't persist
@@ -42,12 +45,12 @@ AGENT_UID="$(id -u "${AGENT_USER}")"
 AGENT_GID="$(id -g "${AGENT_USER}")"
 
 if [ "$WORKSPACE_UID" != "0" ] && [ "$WORKSPACE_UID" != "$AGENT_UID" ]; then
-    echo "Updating ${AGENT_USER} UID to ${WORKSPACE_UID} (matches host user)"
+    log "Updating ${AGENT_USER} UID to ${WORKSPACE_UID} (matches host user)"
     usermod -o -u "$WORKSPACE_UID" "${AGENT_USER}"
 fi
 
 if [ "$WORKSPACE_GID" != "0" ] && [ "$WORKSPACE_GID" != "$AGENT_GID" ]; then
-    echo "Updating ${AGENT_USER} GID to ${WORKSPACE_GID} (matches host group)"
+    log "Updating ${AGENT_USER} GID to ${WORKSPACE_GID} (matches host group)"
     groupmod -o -g "$WORKSPACE_GID" "${AGENT_USER}" 2>/dev/null || true
     usermod -g "$WORKSPACE_GID" "${AGENT_USER}" 2>/dev/null || true
 fi
@@ -66,6 +69,7 @@ if [ -f "${AGENT_HOME}/.claude-host/.credentials.json" ]; then
     cp --no-preserve=ownership "${AGENT_HOME}/.claude-host/.credentials.json" \
         "${AGENT_HOME}/.claude/.credentials.json"
     chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.claude/.credentials.json"
+    chmod 600 "${AGENT_HOME}/.claude/.credentials.json"
 fi
 
 # Copy onboarding/account state from host. This file lives in $HOME (not inside
@@ -73,6 +77,7 @@ fi
 if [ -f "${AGENT_HOME}/.claude.json-host" ]; then
     cp --no-preserve=ownership "${AGENT_HOME}/.claude.json-host" "${AGENT_HOME}/.claude.json"
     chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.claude.json"
+    chmod 600 "${AGENT_HOME}/.claude.json"
 fi
 
 # ── Gemini CLI auth ──────────────────────────────────────────────────────────
@@ -81,6 +86,7 @@ for f in oauth_creds.json google_accounts.json; do
         cp --no-preserve=ownership "${AGENT_HOME}/.gemini-host/${f}" \
             "${AGENT_HOME}/.gemini/${f}"
         chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.gemini/${f}"
+        chmod 600 "${AGENT_HOME}/.gemini/${f}"
     fi
 done
 
@@ -111,6 +117,7 @@ EOF
     fi
 fi
 chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
+chmod 600 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" 2>/dev/null || true
 # Copy ~/.kiro settings (MCP config, agents, etc.) if present
 if [ -d "${AGENT_HOME}/.kiro-host" ]; then
     mkdir -p "${AGENT_HOME}/.kiro"
@@ -120,9 +127,9 @@ fi
 
 # ── Initialize firewall (needs root for iptables) ────────────────────────────
 if [ "${SKIP_FIREWALL:-}" = "1" ]; then
-    echo "Firewall: SKIPPED (SKIP_FIREWALL=1)"
+    log "Firewall: SKIPPED (SKIP_FIREWALL=1)"
 else
-    echo "Initializing network firewall..."
+    log "Initializing network firewall..."
     if /usr/local/bin/init-firewall.sh; then
         # Re-resolve whitelisted domains every 15 minutes so CDN IP changes
         # are picked up without restarting the container.
@@ -131,30 +138,30 @@ else
               QUIET=1 /usr/local/bin/init-firewall.sh || true
           done ) &
     else
-        echo ""
-        echo "WARNING: Firewall initialization failed."
-        echo "This can happen in rootless Podman or restricted environments."
-        echo "Consider using NETWORK=none for strict isolation instead."
-        echo ""
+        log ""
+        log "WARNING: Firewall initialization failed."
+        log "This can happen in rootless Podman or restricted environments."
+        log "Consider using NETWORK=none for strict isolation instead."
+        log ""
     fi
 fi
 
 # Print a welcome banner
-echo ""
-echo "╔══════════════════════════════════════════════════════════════╗"
-echo "║  Agent Sandbox                                              ║"
-echo "║                                                             ║"
-echo "║  Your project is mounted at /workspace                      ║"
-echo "║  Network is restricted to whitelisted domains               ║"
-echo "║  Host filesystem is NOT accessible                          ║"
-echo "║                                                             ║"
-echo "║  Start your agent:                                          ║"
-echo "║    claude --dangerously-skip-permissions                    ║"
-echo "║    kiro-cli                                                 ║"
-echo "║                                                             ║"
-echo "║  Your local IDE sees all file changes in real time.         ║"
-echo "╚══════════════════════════════════════════════════════════════╝"
-echo ""
+log ""
+log "╔══════════════════════════════════════════════════════════════╗"
+log "║  Agent Sandbox                                              ║"
+log "║                                                             ║"
+log "║  Your project is mounted at /workspace                      ║"
+log "║  Network is restricted to whitelisted domains               ║"
+log "║  Host filesystem is NOT accessible                          ║"
+log "║                                                             ║"
+log "║  Start your agent:                                          ║"
+log "║    claude --dangerously-skip-permissions                    ║"
+log "║    kiro-cli                                                 ║"
+log "║                                                             ║"
+log "║  Your local IDE sees all file changes in real time.         ║"
+log "╚══════════════════════════════════════════════════════════════╝"
+log ""
 
 # ── Drop Privileges ──────────────────────────────────────────────────────────
 # If /workspace is owned by root (UID 0), we stay as root. In rootless Docker/
@@ -163,7 +170,7 @@ echo ""
 # Otherwise, we drop to the agent user (whose UID/GID we matched above).
 
 if [ "$(id -u)" = "0" ] && [ "$WORKSPACE_UID" = "0" ]; then
-    echo "Running as root to match workspace ownership (host user mapping)."
+    log "Running as root to match workspace ownership (host user mapping)."
     # Root uses the agent's home directory to access all installed tools and config.
     export HOME="${AGENT_HOME}"
     export USER=root
