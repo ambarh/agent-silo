@@ -53,6 +53,7 @@ teardown() {
 @test "credential directories are created" {
   run docker run --name "${CONTAINER_NAME}" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "ls -d /home/agent/.claude /home/agent/.gemini /home/agent/.local/share/kiro-cli"
   assert_success

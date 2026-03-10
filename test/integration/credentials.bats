@@ -23,6 +23,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     cat /home/agent/.claude/.credentials.json
   assert_success
@@ -35,6 +36,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/gemini-host:/home/agent/.gemini-host:ro" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     cat /home/agent/.gemini/oauth_creds.json
   assert_success
@@ -47,6 +49,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     stat -c "%U:%G" /home/agent/.claude/.credentials.json
   assert_success
@@ -59,6 +62,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     stat -c "%a" /home/agent/.claude/.credentials.json
   assert_success
@@ -73,6 +77,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/workspace:/workspace" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "touch /workspace/newfile.txt && stat -c '%U' /workspace/newfile.txt"
   assert_success
@@ -85,6 +90,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "echo 'modified' > /home/agent/.claude-host/.credentials.json 2>&1 || echo 'read-only'"
   assert_success

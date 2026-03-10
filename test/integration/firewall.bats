@@ -25,6 +25,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     --privileged \
     --cap-add=NET_ADMIN \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n"
   assert_success
@@ -35,6 +36,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     --privileged \
     --cap-add=NET_ADMIN \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n | grep -E 'dpt:53'"
   assert_success
@@ -44,6 +46,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     --privileged \
     --cap-add=NET_ADMIN \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n -v"
   assert_success
@@ -66,6 +69,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     --privileged \
     --cap-add=NET_ADMIN \
+    -e QUIET=1 \
     agent-sandbox:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n | head -1"
   assert_success
