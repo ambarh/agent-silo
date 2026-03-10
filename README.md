@@ -1,6 +1,6 @@
 # Agent Sandbox: Secure Container for AI Coding Assistants
 
-[![Tests](https://github.com/YOUR_USERNAME/agent-sandbox/actions/workflows/test.yml/badge.svg)](https://github.com/YOUR_USERNAME/agent-sandbox/actions/workflows/test.yml)
+[![Tests](https://github.com/ambarh/agent-dev-utils/actions/workflows/test.yml/badge.svg)](https://github.com/ambarh/agent-dev-utils/actions/workflows/test.yml)
 
 A plain Docker/Podman container setup that isolates AI coding agents (Claude Code,
 Gemini CLI, Kiro CLI, etc.) from your host machine while letting you edit code
