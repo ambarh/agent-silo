@@ -27,35 +27,48 @@ log() { [ "${QUIET:-0}" = "1" ] || echo "$@"; }
 log "=== Agent Sandbox Firewall ==="
 log "Reading whitelist from ${WHITELIST_FILE}"
 
-# ── Resolve whitelisted domains ─────────────────────────────────────────────
+# ── Resolve whitelisted domains (parallel) ──────────────────────────────────
 IPV4_ADDRS=()
 IPV6_ADDRS=()
+TMPDIR=$(mktemp -d)
+trap "rm -rf ${TMPDIR}" EXIT
+
+resolve_domain() {
+    local domain="$1" tmpfile="$2"
+    local ips ips6
+    ips=$(dig +short "$domain" A 2>/dev/null | grep -E '^[0-9]+\.' || true)
+    ips6=$(dig +short "$domain" AAAA 2>/dev/null | grep -E '^[0-9a-fA-F:]+$' || true)
+    echo "$domain|$ips|$ips6" > "$tmpfile"
+}
 
 if [ -f "${WHITELIST_FILE}" ]; then
     while IFS= read -r domain || [ -n "$domain" ]; do
-        # Skip comments and blank lines
         domain=$(echo "$domain" | sed 's/#.*//' | xargs)
         [ -z "$domain" ] && continue
-
         TOTAL=$((TOTAL + 1))
-
-        # Resolve domain to IPs (may return multiple)
-        ips=$(dig +short "$domain" A 2>/dev/null | grep -E '^[0-9]+\.' || true)
-        ips6=$(dig +short "$domain" AAAA 2>/dev/null | grep -E '^[0-9a-fA-F:]+$' || true)
-
+        
+        # Launch parallel resolution (limit to 20 concurrent jobs)
+        while [ "$(jobs -r | wc -l)" -ge 20 ]; do sleep 0.1; done
+        resolve_domain "$domain" "${TMPDIR}/${TOTAL}" &
+    done < "${WHITELIST_FILE}"
+    wait
+    
+    # Collect results
+    for result in "${TMPDIR}"/*; do
+        [ -f "$result" ] || continue
+        IFS='|' read -r domain ips ips6 < "$result"
+        
         if [ -z "$ips" ] && [ -z "$ips6" ]; then
             log "  WARN: Could not resolve ${domain} — skipping"
             FAILED=$((FAILED + 1))
             continue
         fi
-
+        
         for ip in $ips; do IPV4_ADDRS+=("$ip"); done
         for ip in $ips6; do IPV6_ADDRS+=("$ip"); done
-
         RESOLVED=$((RESOLVED + 1))
         log "  OK: ${domain} ($(echo "$ips" "$ips6" | wc -w) addresses)"
-
-    done < "${WHITELIST_FILE}"
+    done
 else
     log "  WARN: No whitelist file found at ${WHITELIST_FILE}"
     log "  WARN: Firewall will block ALL outbound traffic except DNS"
