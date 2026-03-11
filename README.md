@@ -110,13 +110,13 @@ This project has comprehensive test coverage using [Bats (Bash Automated Testing
 
 ```bash
 # Run all tests
-./test/bats/bin/bats test/
+./test.sh
 
 # Run only unit tests (fast, no Docker required)
-./test/bats/bin/bats test/unit/
+./test.sh unit
 
 # Run integration tests (requires Docker)
-./test/bats/bin/bats test/integration/
+./test.sh integration
 ```
 
 ### Test Structure

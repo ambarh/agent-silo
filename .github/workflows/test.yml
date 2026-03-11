@@ -17,7 +17,10 @@ jobs:
           submodules: recursive
       
       - name: Run unit tests
-        run: ./test/bats/bin/bats test/unit/
+        run: ./test.sh unit
+
+      - name: Run smoke tests
+        run: ./test.sh smoke
 
   integration-tests:
     name: Integration Tests
@@ -41,4 +44,4 @@ jobs:
           cache-to: type=gha,mode=max
       
       - name: Run integration tests
-        run: ./test/bats/bin/bats test/integration/
+        run: ./test.sh integration
