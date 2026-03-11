@@ -125,6 +125,32 @@ if [ -d "${AGENT_HOME}/.kiro-host" ]; then
     chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.kiro"
 fi
 
+# ── Start Docker Daemon ───────────────────────────────────────────────────────
+if [ "${DOCKER_ENABLED:-}" = "1" ] && command -v dockerd &>/dev/null; then
+    log "Starting Docker daemon..."
+    # Clear any stale pid files that might exist from a previous session
+    rm -f /var/run/docker.pid
+    
+    # Start dockerd in the background. We redirect output to a log file
+    # to avoid cluttering the agent's shell, but it's available for debugging.
+    dockerd > /var/log/dockerd.log 2>&1 &
+    
+    # Wait for the daemon to be ready (up to 30 seconds)
+    timeout=30
+    while ! docker info >/dev/null 2>&1; do
+        if [ "$timeout" -le 0 ]; then
+            log "  WARNING: Docker daemon failed to start within 30s."
+            break
+        fi
+        sleep 1
+        timeout=$((timeout - 1))
+    done
+    
+    if [ "$timeout" -gt 0 ]; then
+        log "  OK: Docker daemon is ready."
+    fi
+fi
+
 # ── Initialize firewall (needs root for iptables) ────────────────────────────
 if [ "${SKIP_FIREWALL:-}" = "1" ]; then
     log "Firewall: SKIPPED (SKIP_FIREWALL=1)"

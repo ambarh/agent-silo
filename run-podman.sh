@@ -80,7 +80,6 @@ PODMAN_ARGS=(
     --cap-add=FOWNER
     --cap-add=SETUID
     --cap-add=SETGID
-    --security-opt=no-new-privileges
 
     # Map host UID 1:1 into container so bind-mounted files have correct ownership
     --userns=keep-id
@@ -102,6 +101,29 @@ elif [ "${FIREWALL:-}" = "off" ]; then
     PODMAN_ARGS+=(-e "SKIP_FIREWALL=1")
 else
     echo "Network: WHITELISTED (iptables firewall — may need --cap-add in rootless mode)"
+fi
+
+# ── Docker-in-Docker (DinD) ─────────────────────────────────────────────────
+if [ "${DOCKER:-}" = "on" ]; then
+    echo "Docker:  ENABLED (secure mode — targeted capabilities)"
+    PODMAN_ARGS+=(
+        --cap-add=SYS_ADMIN
+        --cap-add=MKNOD
+        --security-opt seccomp=unconfined
+        --security-opt apparmor=unconfined
+        -v "agent-sandbox-docker-${PROJECT_SLUG}:/var/lib/docker"
+        -e DOCKER_ENABLED=1
+    )
+elif [ "${DOCKER:-}" = "privileged" ]; then
+    echo "Docker:  ENABLED (privileged mode — reduced isolation)"
+    PODMAN_ARGS+=(
+        --privileged
+        -v "agent-sandbox-docker-${PROJECT_SLUG}:/var/lib/docker"
+        -e DOCKER_ENABLED=1
+    )
+else
+    # no-new-privileges is incompatible with DinD, so only add it when Docker is off
+    PODMAN_ARGS+=(--security-opt=no-new-privileges)
 fi
 
 echo ""
