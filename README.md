@@ -81,7 +81,11 @@ To ensure that files created inside the container are owned by you on the host (
 cd ~/projects/my-app
 /path/to/agent-sandbox/run.sh
 
-# 3. Inside the container, start your agent
+# 3. (Optional) Run with Docker-in-Docker support
+DOCKER=on /path/to/agent-sandbox/run.sh          # secure mode (targeted caps)
+DOCKER=privileged /path/to/agent-sandbox/run.sh   # privileged mode (full access)
+
+# 4. Inside the container, start your agent
 claude --dangerously-skip-permissions
 # OR
 gemini --yolo
@@ -122,6 +126,20 @@ This project has comprehensive test coverage using [Bats (Bash Automated Testing
 - **CI/CD**: Automated testing on every push via GitHub Actions
 
 See [test/README.md](test/README.md) for detailed testing documentation.
+
+## Docker-in-Docker
+
+The sandbox supports running Docker inside the container for agents that need to build images or run containers.
+
+| Mode | Command | Security |
+|------|---------|----------|
+| **Secure** (default) | `DOCKER=on ./run.sh` | Adds targeted capabilities (`SYS_ADMIN`, `MKNOD`) and disables seccomp/AppArmor. Other hardening (capability dropping, firewall) remains active. |
+| **Privileged** | `DOCKER=privileged ./run.sh` | Full `--privileged` mode. Use only if secure mode doesn't work for your workflow. |
+
+**Security notes:**
+- Both modes disable `no-new-privileges` (required for the Docker daemon).
+- Docker images/layers are persisted in a named volume (`agent-sandbox-docker-*`) across sessions.
+- Nested Docker containers create their own network bridges and bypass the iptables whitelist firewall. Treat DinD as having unrestricted network access.
 
 ## Customization
 

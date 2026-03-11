@@ -6,6 +6,8 @@
 #   ./run.sh /path/to/project       # mounts specified directory
 #   FIREWALL=off ./run.sh           # disable network firewall (full internet)
 #   NETWORK=none ./run.sh           # complete network isolation (no internet)
+#   DOCKER=on ./run.sh              # enable Docker-in-Docker (secure mode)
+#   DOCKER=privileged ./run.sh      # enable Docker-in-Docker (full privileged)
 #
 # ──────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
@@ -72,7 +74,6 @@ DOCKER_ARGS=(
     --cap-add=FOWNER
     --cap-add=SETUID
     --cap-add=SETGID
-    --security-opt=no-new-privileges
 
     # ── API keys (pass from host environment) ─────────────────────────────
     # Only keys that are set will be passed through
@@ -96,6 +97,29 @@ elif [ "${FIREWALL:-}" = "off" ]; then
     DOCKER_ARGS+=(-e "SKIP_FIREWALL=1")
 else
     echo "Network: WHITELISTED (iptables firewall active)"
+fi
+
+# ── Docker-in-Docker (DinD) ─────────────────────────────────────────────────
+if [ "${DOCKER:-}" = "on" ]; then
+    echo "Docker:  ENABLED (secure mode — targeted capabilities)"
+    DOCKER_ARGS+=(
+        --cap-add=SYS_ADMIN
+        --cap-add=MKNOD
+        --security-opt seccomp=unconfined
+        --security-opt apparmor=unconfined
+        -v "agent-sandbox-docker-${PROJECT_SLUG}:/var/lib/docker"
+        -e DOCKER_ENABLED=1
+    )
+elif [ "${DOCKER:-}" = "privileged" ]; then
+    echo "Docker:  ENABLED (privileged mode — reduced isolation)"
+    DOCKER_ARGS+=(
+        --privileged
+        -v "agent-sandbox-docker-${PROJECT_SLUG}:/var/lib/docker"
+        -e DOCKER_ENABLED=1
+    )
+else
+    # no-new-privileges is incompatible with DinD, so only add it when Docker is off
+    DOCKER_ARGS+=(--security-opt=no-new-privileges)
 fi
 
 # ── Optional: Git credentials (UNCOMMENT to enable — reduces isolation) ──────
