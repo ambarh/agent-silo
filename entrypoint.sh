@@ -56,8 +56,12 @@ if [ "$WORKSPACE_GID" != "0" ] && [ "$WORKSPACE_GID" != "$AGENT_GID" ]; then
 fi
 
 # Ensure the agent user owns its own home and persistent volumes after UID/GID change.
+# Only run the expensive recursive chown when UID or GID was actually remapped.
 # We ignore errors on read-only host mounts.
-chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}" /commandhistory 2>/dev/null || true
+if [ "$WORKSPACE_UID" != "0" ] && { [ "$WORKSPACE_UID" != "$AGENT_UID" ] || [ "$WORKSPACE_GID" != "$AGENT_GID" ]; }; then
+    log "Fixing ownership after UID/GID change (this may take a moment)..."
+    chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}" /commandhistory 2>/dev/null || true
+fi
 
 # ── Copy host credentials ────────────────────────────────────────────────────
 # Host directories are bind-mounted read-only at *-host paths. We copy their
@@ -106,17 +110,21 @@ if [ -f "${AGENT_HOME}/.local/share/kiro-cli-host/data.sqlite3" ] && \
         mv "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3" \
             "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3"
     else
-        # Refresh auth tokens from host into container DB
-        sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" <<EOF
+        # Refresh auth tokens from host into container DB (only if host has tokens)
+        if sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3" \
+            "SELECT 1 FROM auth_kv WHERE key LIKE 'kirocli:%:token' LIMIT 1;" >/dev/null 2>&1; then
+            sqlite3 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" <<EOF
 ATTACH DATABASE '${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3' AS host;
 DELETE FROM auth_kv WHERE key LIKE 'kirocli:%:token';
 INSERT OR REPLACE INTO auth_kv SELECT * FROM host.auth_kv WHERE key LIKE 'kirocli:%:token';
 DETACH DATABASE host;
 EOF
+        fi
         rm -f "${AGENT_HOME}/.local/share/kiro-cli/host-temp.sqlite3"
     fi
 fi
-chown -R "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli"
+# Only chown the data.sqlite3 file (not the entire directory recursively)
+chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" 2>/dev/null || true
 chmod 600 "${AGENT_HOME}/.local/share/kiro-cli/data.sqlite3" 2>/dev/null || true
 # Copy ~/.kiro settings (MCP config, agents, etc.) if present
 if [ -d "${AGENT_HOME}/.kiro-host" ]; then
