@@ -46,13 +46,13 @@ AGENT_GID="$(id -g "${AGENT_USER}")"
 
 if [ "$WORKSPACE_UID" != "0" ] && [ "$WORKSPACE_UID" != "$AGENT_UID" ]; then
     log "Updating ${AGENT_USER} UID to ${WORKSPACE_UID} (matches host user)"
-    usermod -o -u "$WORKSPACE_UID" "${AGENT_USER}"
+    usermod -o -u "$WORKSPACE_UID" "${AGENT_USER}" 2>&1 | grep -v "no changes" || true
 fi
 
 if [ "$WORKSPACE_GID" != "0" ] && [ "$WORKSPACE_GID" != "$AGENT_GID" ]; then
     log "Updating ${AGENT_USER} GID to ${WORKSPACE_GID} (matches host group)"
-    groupmod -o -g "$WORKSPACE_GID" "${AGENT_USER}" 2>/dev/null || true
-    usermod -g "$WORKSPACE_GID" "${AGENT_USER}" 2>/dev/null || true
+    groupmod -o -g "$WORKSPACE_GID" "${AGENT_USER}" 2>&1 | grep -v "no changes" || true
+    usermod -g "$WORKSPACE_GID" "${AGENT_USER}" 2>&1 | grep -v "no changes" || true
 fi
 
 # Ensure the agent user owns its own home and persistent volumes after UID/GID change.
