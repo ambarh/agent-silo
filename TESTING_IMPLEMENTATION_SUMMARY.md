@@ -144,11 +144,11 @@ Integration tests require Docker and are designed to run in GitHub Actions. They
 
 ### Run All Tests Locally
 ```bash
-# Unit tests only (no Docker required)
-./test/bats/bin/bats test/unit/
+# Unit tests only (fast, no Docker required)
+./test.sh unit
 
 # All tests (requires Docker)
-./test/bats/bin/bats test/
+./test.sh
 ```
 
 ### CI/CD
