@@ -19,8 +19,8 @@ jobs:
       - name: Run unit tests
         run: ./test/bats/bin/bats test/unit/
 
-  integration-tests:
-    name: Integration Tests (Non-Privileged)
+  build:
+    name: Build Docker Image
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -31,20 +31,91 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       
-      - name: Build Docker image
-        run: ./build.sh
+      - name: Build and export
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          tags: agent-sandbox:latest
+          outputs: type=docker,dest=/tmp/agent-sandbox.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-sandbox-image
+          path: /tmp/agent-sandbox.tar
+          retention-days: 1
+
+  integration-build:
+    name: Integration Tests (Build)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - name: Download image
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-sandbox-image
+          path: /tmp
+      
+      - name: Load image
+        run: docker load --input /tmp/agent-sandbox.tar
       
       - name: Run build integration tests
         run: ./test/bats/bin/bats test/integration/build.bats
+
+  integration-runtime:
+    name: Integration Tests (Runtime)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - name: Download image
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-sandbox-image
+          path: /tmp
+      
+      - name: Load image
+        run: docker load --input /tmp/agent-sandbox.tar
       
       - name: Run runtime integration tests
         run: ./test/bats/bin/bats test/integration/runtime.bats
+
+  integration-credentials:
+    name: Integration Tests (Credentials)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      
+      - name: Download image
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-sandbox-image
+          path: /tmp
+      
+      - name: Load image
+        run: docker load --input /tmp/agent-sandbox.tar
       
       - name: Run credential integration tests
         run: ./test/bats/bin/bats test/integration/credentials.bats
 
-  privileged-tests:
-    name: Integration Tests (Privileged - Firewall)
+  integration-firewall:
+    name: Integration Tests (Firewall)
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -52,11 +123,14 @@ jobs:
         with:
           submodules: recursive
       
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Download image
+        uses: actions/download-artifact@v4
+        with:
+          name: agent-sandbox-image
+          path: /tmp
       
-      - name: Build Docker image
-        run: ./build.sh
+      - name: Load image
+        run: docker load --input /tmp/agent-sandbox.tar
       
       - name: Run firewall integration tests
         run: ./test/bats/bin/bats test/integration/firewall.bats
