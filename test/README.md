@@ -39,21 +39,24 @@ git submodule update --init --recursive
 ### Run All Tests
 
 ```bash
-# Run all tests (unit + integration)
-./test/bats/bin/bats test/
+# Run all tests (unit + integration + smoke)
+./test.sh
 ```
 
 ### Run Specific Test Suites
 
 ```bash
 # Unit tests only (fast, no Docker required)
-./test/bats/bin/bats test/unit/
+./test.sh unit
 
 # Integration tests (requires Docker)
-./test/bats/bin/bats test/integration/
+./test.sh integration
+
+# Smoke tests only
+./test.sh smoke
 
 # Specific test file
-./test/bats/bin/bats test/unit/build.bats
+./test.sh test/unit/build.bats
 ```
 
 ### Run Privileged Tests
@@ -62,7 +65,7 @@ Firewall tests require privileged Docker containers:
 
 ```bash
 # These tests need --privileged flag in Docker
-./test/bats/bin/bats test/integration/firewall.bats
+./test.sh test/integration/firewall.bats
 ```
 
 Note: Privileged tests may fail in some environments (e.g., rootless Docker/Podman without proper configuration). They run successfully in GitHub Actions.
@@ -194,7 +197,7 @@ Firewall tests require privileged containers. If running in a restricted environ
 
 ```bash
 # Skip privileged tests
-./test/bats/bin/bats test/unit/ test/integration/build.bats test/integration/runtime.bats test/integration/credentials.bats
+./test.sh test/unit/ test/integration/build.bats test/integration/runtime.bats test/integration/credentials.bats
 ```
 
 ## Resources
