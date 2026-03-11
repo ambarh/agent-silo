@@ -19,8 +19,8 @@ jobs:
       - name: Run unit tests
         run: ./test/bats/bin/bats test/unit/
 
-  build:
-    name: Build Docker Image
+  integration-build:
+    name: Integration Tests (Build)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -31,47 +31,20 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       
-      - name: Build and export
+      - name: Build with cache
         uses: docker/build-push-action@v5
         with:
           context: .
           tags: agent-sandbox:latest
-          outputs: type=docker,dest=/tmp/agent-sandbox.tar
+          load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      
-      - name: Upload image
-        uses: actions/upload-artifact@v4
-        with:
-          name: agent-sandbox-image
-          path: /tmp/agent-sandbox.tar
-          retention-days: 1
-
-  integration-build:
-    name: Integration Tests (Build)
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      
-      - name: Download image
-        uses: actions/download-artifact@v4
-        with:
-          name: agent-sandbox-image
-          path: /tmp
-      
-      - name: Load image
-        run: docker load --input /tmp/agent-sandbox.tar
       
       - name: Run build integration tests
         run: ./test/bats/bin/bats test/integration/build.bats
 
   integration-runtime:
     name: Integration Tests (Runtime)
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -79,21 +52,23 @@ jobs:
         with:
           submodules: recursive
       
-      - name: Download image
-        uses: actions/download-artifact@v4
-        with:
-          name: agent-sandbox-image
-          path: /tmp
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       
-      - name: Load image
-        run: docker load --input /tmp/agent-sandbox.tar
+      - name: Build with cache
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          tags: agent-sandbox:latest
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       
       - name: Run runtime integration tests
         run: ./test/bats/bin/bats test/integration/runtime.bats
 
   integration-credentials:
     name: Integration Tests (Credentials)
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -101,21 +76,23 @@ jobs:
         with:
           submodules: recursive
       
-      - name: Download image
-        uses: actions/download-artifact@v4
-        with:
-          name: agent-sandbox-image
-          path: /tmp
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       
-      - name: Load image
-        run: docker load --input /tmp/agent-sandbox.tar
+      - name: Build with cache
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          tags: agent-sandbox:latest
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       
       - name: Run credential integration tests
         run: ./test/bats/bin/bats test/integration/credentials.bats
 
   integration-firewall:
     name: Integration Tests (Firewall)
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -123,14 +100,17 @@ jobs:
         with:
           submodules: recursive
       
-      - name: Download image
-        uses: actions/download-artifact@v4
-        with:
-          name: agent-sandbox-image
-          path: /tmp
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       
-      - name: Load image
-        run: docker load --input /tmp/agent-sandbox.tar
+      - name: Build with cache
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          tags: agent-sandbox:latest
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       
       - name: Run firewall integration tests
         run: ./test/bats/bin/bats test/integration/firewall.bats
