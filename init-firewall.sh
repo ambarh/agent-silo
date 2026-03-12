@@ -35,9 +35,15 @@ trap "rm -rf ${TMPDIR}" EXIT
 
 resolve_domain() {
     local domain="$1" tmpfile="$2"
-    local ips ips6
-    ips=$(dig +short "$domain" A 2>/dev/null | grep -E '^[0-9]+\.' || true)
-    ips6=$(dig +short "$domain" AAAA 2>/dev/null | grep -E '^[0-9a-fA-F:]+$' || true)
+    local ips="" ips6=""
+    # Try 10 times to catch more IPs from rotation (many CDNs/APIs rotate DNS)
+    for i in {1..10}; do
+        ips+="$(dig +short "$domain" A 2>/dev/null | grep -E '^[0-9]+\.' || true) "
+        ips6+="$(dig +short "$domain" AAAA 2>/dev/null | grep -E '^[0-9a-fA-F:]+$' || true) "
+    done
+    # Deduplicate
+    ips=$(echo "$ips" | tr ' ' '\n' | sort -u | xargs)
+    ips6=$(echo "$ips6" | tr ' ' '\n' | sort -u | xargs)
     echo "$domain|$ips|$ips6" > "$tmpfile"
 }
 
