@@ -208,8 +208,12 @@ if [ "$(id -u)" = "0" ] && [ "$WORKSPACE_UID" = "0" ]; then
     # Root uses the agent's home directory to access all installed tools and config.
     export HOME="${AGENT_HOME}"
     export USER=root
+    # Ensure root owns the TTY for interactive use
+    [ -t 0 ] && chown root "$(tty)" 2>/dev/null || true
     exec "$@"
 else
     # Drop to the unprivileged agent user
+    # Ensure the agent user owns the TTY for interactive use
+    [ -t 0 ] && chown "${AGENT_USER}" "$(tty)" 2>/dev/null || true
     exec runuser -u "${AGENT_USER}" -- "$@"
 fi
