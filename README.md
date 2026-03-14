@@ -62,7 +62,7 @@ To ensure that files created inside the container are owned by you on the host (
 ### Trade-offs (The "Cons")
 - **Internal Hardening**: When running as `root` (in rootless mode), the agent can modify the container's *internal* system files (like `/etc` or `/usr/bin`).
 - **Capability Persistence**: Capabilities like `NET_ADMIN` (required for the firewall) are retained by the agent process when running as root.
-- **Tool Compatibility**: Rare tools may warn about running as UID 0, though the sandbox sets `$HOME` and `$USER` to mimic a standard environment.
+- **Tool Compatibility**: Rare tools may warn about running as UID 0, or refuse to run at all (e.g. `claude` with security flags). The sandbox exports `IS_SANDBOX=1` to ensure `claude --dangerously-skip-permissions` works correctly even when running as root (which is required for file write access in rootless mode).
 
 ## What's NOT Protected
 
