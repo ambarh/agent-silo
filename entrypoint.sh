@@ -159,6 +159,11 @@ if [ "${DOCKER_ENABLED:-}" = "1" ] && command -v dockerd &>/dev/null; then
     fi
 fi
 
+# ── Export Sandbox indicator ─────────────────────────────────────────────────
+# Claude Code refuses --dangerously-skip-permissions when running as root
+# unless IS_SANDBOX=1 is set.
+export IS_SANDBOX=1
+
 # ── Initialize firewall (needs root for iptables) ────────────────────────────
 if [ "${SKIP_FIREWALL:-}" = "1" ]; then
     log "Firewall: SKIPPED (SKIP_FIREWALL=1)"
@@ -191,6 +196,7 @@ log "║  Host filesystem is NOT accessible                          ║"
 log "║                                                             ║"
 log "║  Start your agent:                                          ║"
 log "║    claude --dangerously-skip-permissions                    ║"
+log "║    gemini --yolo                                            ║"
 log "║    kiro-cli                                                 ║"
 log "║                                                             ║"
 log "║  Your local IDE sees all file changes in real time.         ║"
@@ -208,8 +214,12 @@ if [ "$(id -u)" = "0" ] && [ "$WORKSPACE_UID" = "0" ]; then
     # Root uses the agent's home directory to access all installed tools and config.
     export HOME="${AGENT_HOME}"
     export USER=root
+    # Ensure root owns the TTY for interactive use
+    [ -t 0 ] && chown root "$(tty)" 2>/dev/null || true
     exec "$@"
 else
     # Drop to the unprivileged agent user
+    # Ensure the agent user owns the TTY for interactive use
+    [ -t 0 ] && chown "${AGENT_USER}" "$(tty)" 2>/dev/null || true
     exec runuser -u "${AGENT_USER}" -- "$@"
 fi
