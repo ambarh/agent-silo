@@ -79,11 +79,13 @@ DOCKER_ARGS=(
     # Only keys that are set will be passed through
 )
 
-# Pass through API keys if they exist in the host environment
+# Pass through API keys and terminal capabilities if they exist in the host environment
 [ -n "${ANTHROPIC_API_KEY:-}" ]    && DOCKER_ARGS+=(-e "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}")
 [ -n "${OPENAI_API_KEY:-}" ]       && DOCKER_ARGS+=(-e "OPENAI_API_KEY=${OPENAI_API_KEY}")
 [ -n "${GEMINI_API_KEY:-}" ]       && DOCKER_ARGS+=(-e "GEMINI_API_KEY=${GEMINI_API_KEY}")
 [ -n "${GOOGLE_API_KEY:-}" ]       && DOCKER_ARGS+=(-e "GOOGLE_API_KEY=${GOOGLE_API_KEY}")
+[ -n "${TERM:-}" ]                 && DOCKER_ARGS+=(-e "TERM=${TERM}")
+[ -n "${COLORTERM:-}" ]            && DOCKER_ARGS+=(-e "COLORTERM=${COLORTERM}")
 
 
 # ── Network mode ─────────────────────────────────────────────────────────────

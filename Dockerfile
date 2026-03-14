@@ -91,6 +91,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - \
 
 # ── Global PATH ─────────────────────────────────────────────────────────────
 ENV PATH="/home/${USERNAME}/.local/bin:/home/${USERNAME}/go/bin:/home/${USERNAME}/.cargo/bin:/usr/local/go/bin:${PATH}"
+ENV TERM=xterm-256color
 
 # ── Create non-root user ─────────────────────────────────────────────────────
 RUN groupadd --gid ${USER_GID} ${USERNAME} \

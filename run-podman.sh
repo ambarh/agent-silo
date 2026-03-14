@@ -85,11 +85,13 @@ PODMAN_ARGS=(
     --userns=keep-id
 )
 
-# Pass API keys
+# Pass API keys and terminal capabilities
 [ -n "${ANTHROPIC_API_KEY:-}" ]    && PODMAN_ARGS+=(-e "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}")
 [ -n "${OPENAI_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "OPENAI_API_KEY=${OPENAI_API_KEY}")
 [ -n "${GEMINI_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "GEMINI_API_KEY=${GEMINI_API_KEY}")
 [ -n "${GOOGLE_API_KEY:-}" ]       && PODMAN_ARGS+=(-e "GOOGLE_API_KEY=${GOOGLE_API_KEY}")
+[ -n "${TERM:-}" ]                 && PODMAN_ARGS+=(-e "TERM=${TERM}")
+[ -n "${COLORTERM:-}" ]            && PODMAN_ARGS+=(-e "COLORTERM=${COLORTERM}")
 
 
 # Network mode
