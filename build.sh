@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# ── Build the Agent Sandbox image ────────────────────────────────────────────
+# ── Build the Agent Silo image ────────────────────────────────────────────
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-IMAGE_NAME="${AGENT_SANDBOX_IMAGE:-agent-sandbox}"
-TAG="${AGENT_SANDBOX_TAG:-latest}"
+IMAGE_NAME="${AGENT_SILO_IMAGE:-agent-silo}"
+TAG="${AGENT_SILO_TAG:-latest}"
 
 echo "Building ${IMAGE_NAME}:${TAG} ..."
 

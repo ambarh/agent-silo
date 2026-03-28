@@ -4,7 +4,7 @@ load '../test_helper/setup'
 
 setup() {
   export TEST_TEMP_DIR="$(temp_make)"
-  export CONTAINER_NAME="agent-sandbox-creds-test-$$"
+  export CONTAINER_NAME="agent-silo-creds-test-$$"
   
   # Create mock credential directories
   mkdir -p "${TEST_TEMP_DIR}/claude-host"
@@ -24,7 +24,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     cat /home/agent/.claude/.credentials.json
   assert_success
   assert_output --partial "test-token"
@@ -37,7 +37,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/gemini-host:/home/agent/.gemini-host:ro" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     cat /home/agent/.gemini/oauth_creds.json
   assert_success
   assert_output --partial "test-oauth"
@@ -50,7 +50,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     stat -c "%U:%G" /home/agent/.claude/.credentials.json
   assert_success
   assert_output "agent:agent"
@@ -63,7 +63,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     stat -c "%a" /home/agent/.claude/.credentials.json
   assert_success
   # Should be readable by owner (at least 400 or 600)
@@ -77,7 +77,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/gemini-host:/home/agent/.gemini-host:ro" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     stat -c "%a" /home/agent/.gemini/oauth_creds.json
   assert_success
   [[ "${output}" =~ ^[46]00$ ]]
@@ -93,7 +93,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/kiro-cli-host:/home/agent/.local/share/kiro-cli-host:ro" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     stat -c "%a" /home/agent/.local/share/kiro-cli/data.sqlite3
   assert_success
   [[ "${output}" =~ ^[46]00$ ]]
@@ -107,7 +107,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/workspace:/workspace" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "touch /workspace/newfile.txt && stat -c '%U' /workspace/newfile.txt"
   assert_success
   assert_output --partial "agent"
@@ -120,7 +120,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/claude-host:/home/agent/.claude-host:ro" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "echo 'modified' > /home/agent/.claude-host/.credentials.json 2>&1 || echo 'read-only'"
   assert_success
   assert_output --partial "read-only"

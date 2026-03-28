@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ── Agent Sandbox Entrypoint ─────────────────────────────────────────────────
+# ── Agent Silo Entrypoint ────────────────────────────────────────────────────
 #
 # Runs as root to:
 #   1. Copy host credentials into agent-owned directories
@@ -188,7 +188,7 @@ fi
 # Print a welcome banner
 log ""
 log "╔══════════════════════════════════════════════════════════════╗"
-log "║  Agent Sandbox                                              ║"
+log "║  Agent Silo                                                 ║"
 log "║                                                             ║"
 log "║  Your project is mounted at /workspace                      ║"
 log "║  Network is restricted to whitelisted domains               ║"

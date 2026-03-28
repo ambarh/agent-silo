@@ -1,6 +1,6 @@
 # Testing Guide
 
-This directory contains comprehensive tests for the agent-sandbox project using the [Bats (Bash Automated Testing System)](https://github.com/bats-core/bats-core) framework.
+This directory contains comprehensive tests for the agent-silo project using the [Bats (Bash Automated Testing System)](https://github.com/bats-core/bats-core) framework.
 
 ## Test Structure
 

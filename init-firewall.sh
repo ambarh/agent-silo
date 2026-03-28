@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ── Agent Sandbox Firewall ───────────────────────────────────────────────────
+# ── Agent Silo Firewall ───────────────────────────────────────────────────
 #
 # Restricts outbound network access to whitelisted domains only.
 # Runs as root at container startup via the entrypoint.
@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-WHITELIST_FILE="${WHITELIST_FILE:-/etc/agent-sandbox/whitelist.conf}"
+WHITELIST_FILE="${WHITELIST_FILE:-/etc/agent-silo/whitelist.conf}"
 RESOLVED=0
 FAILED=0
 TOTAL=0
@@ -24,7 +24,7 @@ TOTAL=0
 # ── Logging helper (silent when QUIET=1) ────────────────────────────────────
 log() { [ "${QUIET:-0}" = "1" ] || echo "$@"; }
 
-log "=== Agent Sandbox Firewall ==="
+log "=== Agent Silo Firewall ==="
 log "Reading whitelist from ${WHITELIST_FILE}"
 
 # ── Resolve whitelisted domains (parallel) ──────────────────────────────────

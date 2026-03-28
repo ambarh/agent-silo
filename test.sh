@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ── Run Agent Sandbox Tests ──────────────────────────────────────────────────
+# ── Run Agent Silo Tests ──────────────────────────────────────────────────
 #
 # Usage:
 #   ./test.sh                       # run all tests
