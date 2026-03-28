@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ── Run Agent Sandbox (Docker) ───────────────────────────────────────────────
+# ── Run Agent Silo (Docker) ──────────────────────────────────────────────────
 #
 # Usage:
 #   ./run.sh                        # mounts current directory as /workspace
@@ -13,10 +13,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-IMAGE_NAME="${AGENT_SANDBOX_IMAGE:-agent-sandbox}"
-TAG="${AGENT_SANDBOX_TAG:-latest}"
+IMAGE_NAME="${AGENT_SILO_IMAGE:-agent-silo}"
+TAG="${AGENT_SILO_TAG:-latest}"
 PROJECT_SLUG="$(basename "${1:-$(pwd)}")"
-CONTAINER_NAME="agent-sandbox-${PROJECT_SLUG}"
+CONTAINER_NAME="agent-silo-${PROJECT_SLUG}"
 
 # Project directory: first arg, or current directory
 PROJECT_DIR="${1:-$(pwd)}"
@@ -28,7 +28,7 @@ if [ ! -d "$PROJECT_DIR" ]; then
 fi
 
 echo "╔══════════════════════════════════════════════════════════════╗"
-echo "║  Agent Sandbox — Docker                                     ║"
+echo "║  Agent Silo — Docker                                        ║"
 echo "╠══════════════════════════════════════════════════════════════╣"
 echo "║  Project:   ${PROJECT_DIR}"
 echo "║  Image:     ${IMAGE_NAME}:${TAG}"
@@ -48,11 +48,11 @@ DOCKER_ARGS=(
     -v "${PROJECT_DIR}:/workspace"
 
     # ── Persistent volumes (survive container restarts) ───────────────────
-    -v "agent-sandbox-history-${PROJECT_SLUG}:/commandhistory"
-    -v "agent-sandbox-claude-${PROJECT_SLUG}:/home/agent/.claude"
-    -v "agent-sandbox-gemini-${PROJECT_SLUG}:/home/agent/.gemini"
-    -v "agent-sandbox-kiro-${PROJECT_SLUG}:/home/agent/.kiro"
-    -v "agent-sandbox-kiro-data-${PROJECT_SLUG}:/home/agent/.local/share/kiro-cli"
+    -v "agent-silo-history-${PROJECT_SLUG}:/commandhistory"
+    -v "agent-silo-claude-${PROJECT_SLUG}:/home/agent/.claude"
+    -v "agent-silo-gemini-${PROJECT_SLUG}:/home/agent/.gemini"
+    -v "agent-silo-kiro-${PROJECT_SLUG}:/home/agent/.kiro"
+    -v "agent-silo-kiro-data-${PROJECT_SLUG}:/home/agent/.local/share/kiro-cli"
 
     # ── Host credentials (read-only — auth files copied into volumes at startup)
     -v "${HOME}/.claude:/home/agent/.claude-host:ro"
@@ -109,14 +109,14 @@ if [ "${DOCKER:-}" = "on" ]; then
         --cap-add=MKNOD
         --security-opt seccomp=unconfined
         --security-opt apparmor=unconfined
-        -v "agent-sandbox-docker-${PROJECT_SLUG}:/var/lib/docker"
+        -v "agent-silo-docker-${PROJECT_SLUG}:/var/lib/docker"
         -e DOCKER_ENABLED=1
     )
 elif [ "${DOCKER:-}" = "privileged" ]; then
     echo "Docker:  ENABLED (privileged mode — reduced isolation)"
     DOCKER_ARGS+=(
         --privileged
-        -v "agent-sandbox-docker-${PROJECT_SLUG}:/var/lib/docker"
+        -v "agent-silo-docker-${PROJECT_SLUG}:/var/lib/docker"
         -e DOCKER_ENABLED=1
     )
 else

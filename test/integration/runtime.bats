@@ -4,7 +4,7 @@ load '../test_helper/setup'
 
 setup() {
   export TEST_TEMP_DIR="$(temp_make)"
-  export CONTAINER_NAME="agent-sandbox-test-$$"
+  export CONTAINER_NAME="agent-silo-test-$$"
 }
 
 teardown() {
@@ -13,7 +13,7 @@ teardown() {
 }
 
 @test "container starts successfully with SKIP_FIREWALL=1" {
-  run docker run --name "${CONTAINER_NAME}" -e SKIP_FIREWALL=1 -d agent-sandbox:latest sleep 60
+  run docker run --name "${CONTAINER_NAME}" -e SKIP_FIREWALL=1 -d agent-silo:latest sleep 60
   assert_success
   
   run docker ps --filter "name=${CONTAINER_NAME}" --format "{{.Status}}"
@@ -29,7 +29,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/workspace:/workspace" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     cat /workspace/test.txt
   assert_success
   assert_output "test content"
@@ -42,7 +42,7 @@ teardown() {
     -v "${TEST_TEMP_DIR}/workspace:/workspace" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "echo 'written by agent' > /workspace/output.txt && cat /workspace/output.txt"
   assert_success
   assert_output "written by agent"
@@ -54,7 +54,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     -e SKIP_FIREWALL=1 \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "ls -d /home/agent/.claude /home/agent/.gemini /home/agent/.local/share/kiro-cli"
   assert_success
   assert_output --partial "/home/agent/.claude"
@@ -65,9 +65,9 @@ teardown() {
 @test "entrypoint prints welcome banner" {
   run docker run --name "${CONTAINER_NAME}" \
     -e SKIP_FIREWALL=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     echo "test"
   assert_success
-  assert_output --partial "Agent Sandbox"
+  assert_output --partial "Agent Silo"
   assert_output --partial "claude --dangerously-skip-permissions"
 }

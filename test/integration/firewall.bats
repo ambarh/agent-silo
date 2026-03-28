@@ -3,7 +3,7 @@
 load '../test_helper/setup'
 
 setup() {
-  export CONTAINER_NAME="agent-sandbox-firewall-test-$$"
+  export CONTAINER_NAME="agent-silo-firewall-test-$$"
 }
 
 teardown() {
@@ -14,7 +14,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     --privileged \
     --cap-add=NET_ADMIN \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "sleep 2 && echo 'done'"
   assert_success
   assert_output --partial "Initializing network firewall"
@@ -26,7 +26,7 @@ teardown() {
     --privileged \
     --cap-add=NET_ADMIN \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n"
   assert_success
   assert_output --partial "DROP"
@@ -37,7 +37,7 @@ teardown() {
     --privileged \
     --cap-add=NET_ADMIN \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n | grep -E 'dpt:53'"
   assert_success
 }
@@ -47,7 +47,7 @@ teardown() {
     --privileged \
     --cap-add=NET_ADMIN \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n -v"
   assert_success
   # Should have rules for whitelisted IPs
@@ -58,7 +58,7 @@ teardown() {
   run docker run --name "${CONTAINER_NAME}" \
     --privileged \
     --cap-add=NET_ADMIN \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "sleep 1 && echo 'done'"
   assert_success
   assert_output --partial "Resolved:"
@@ -70,7 +70,7 @@ teardown() {
     --privileged \
     --cap-add=NET_ADMIN \
     -e QUIET=1 \
-    agent-sandbox:latest \
+    agent-silo:latest \
     bash -c "sleep 2 && iptables -L OUTPUT -n | head -1"
   assert_success
   assert_output --partial "DROP"

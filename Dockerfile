@@ -129,7 +129,7 @@ USER root
 
 # ── Copy firewall script ─────────────────────────────────────────────────────
 COPY init-firewall.sh /usr/local/bin/init-firewall.sh
-COPY whitelist.conf /etc/agent-sandbox/whitelist.conf
+COPY whitelist.conf /etc/agent-silo/whitelist.conf
 RUN chmod +x /usr/local/bin/init-firewall.sh
 
 # ── Persist shell history across sessions via a volume ────────────────────────
@@ -159,7 +159,7 @@ RUN echo 'export HISTFILE=/commandhistory/.zsh_history' >> /home/${USERNAME}/.zs
     && echo 'export PATH=$HOME/.local/bin:$HOME/go/bin:$HOME/.cargo/bin:$PATH' >> /home/${USERNAME}/.zshrc \
     && echo 'export GOPATH=$HOME/go' >> /home/${USERNAME}/.zshrc \
     && echo 'setopt PROMPT_SUBST' >> /home/${USERNAME}/.zshrc \
-    && echo 'export PROMPT="%F{cyan}sandbox%f:%F{yellow}%1~%f %# "' >> /home/${USERNAME}/.zshrc \
+    && echo 'export PROMPT="%F{cyan}silo%f:%F{yellow}%1~%f %# "' >> /home/${USERNAME}/.zshrc \
     && echo 'eval "$(zoxide init zsh)"' >> /home/${USERNAME}/.zshrc \
     && echo 'cd /workspace 2>/dev/null' >> /home/${USERNAME}/.zshrc \
     && chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.zshrc

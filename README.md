@@ -1,10 +1,10 @@
-# Agent Sandbox: Secure Container for AI Coding Assistants
+# Agent Silo: Secure Container for AI Coding Assistants
 
-[![Tests](https://github.com/ambarh/agent-dev-utils/actions/workflows/test.yml/badge.svg)](https://github.com/ambarh/agent-dev-utils/actions/workflows/test.yml)
+[![Tests](https://github.com/ambarh/agent-silo/actions/workflows/test.yml/badge.svg)](https://github.com/ambarh/agent-silo/actions/workflows/test.yml)
 
 A plain Docker/Podman container setup that isolates AI coding agents (Claude Code,
 Gemini CLI, Kiro CLI, etc.) from your host machine while letting you edit code
-normally in your local JetBrains IDE (or any editor).
+normally in your preferred local editor (VS Code, Vim, JetBrains, etc.).
 
 ## Architecture
 
@@ -13,11 +13,11 @@ normally in your local JetBrains IDE (or any editor).
 │  Host Machine                       │
 │                                     │
 │  ┌───────────────────────────────┐  │
-│  │ JetBrains IDE (IntelliJ/     │  │
-│  │ PyCharm/etc.) edits files    │  │
-│  │ directly on disk as usual    │  │
+│  │ Local IDE / Editor            │  │
+│  │ (VS Code, Vim, JetBrains...)  │  │
+│  │ edits files on disk as usual  │  │
 │  └──────────┬────────────────────┘  │
-│             │ bind mount             │
+│             │ bind mount            │
 │  ~/projects/my-app ◄────────────┐   │
 │             │                   │   │
 │  ┌──────────▼────────────────┐  │   │
@@ -54,7 +54,7 @@ normally in your local JetBrains IDE (or any editor).
 
 ## File Ownership & Permissions
 
-To ensure that files created inside the container are owned by you on the host (and don't break `git` or your IDE), the sandbox dynamically matches your UID/GID:
+To ensure that files created inside the container are owned by you on the host (and don't break `git` or your local editor), the silo dynamically matches your UID/GID:
 
 - **Rootless (Docker/Podman)**: You map to `root` (UID 0) inside the container. The agent runs as `root` to preserve host ownership parity.
 - **Rootful (Docker)**: The agent user's UID/GID is modified to match your host UID/GID exactly.
@@ -62,7 +62,7 @@ To ensure that files created inside the container are owned by you on the host (
 ### Trade-offs (The "Cons")
 - **Internal Hardening**: When running as `root` (in rootless mode), the agent can modify the container's *internal* system files (like `/etc` or `/usr/bin`).
 - **Capability Persistence**: Capabilities like `NET_ADMIN` (required for the firewall) are retained by the agent process when running as root.
-- **Tool Compatibility**: Rare tools may warn about running as UID 0, or refuse to run at all (e.g. `claude` with security flags). The sandbox exports `IS_SANDBOX=1` to ensure `claude --dangerously-skip-permissions` works correctly even when running as root (which is required for file write access in rootless mode).
+- **Tool Compatibility**: Rare tools may warn about running as UID 0, or refuse to run at all (e.g. `claude` with security flags). The silo exports `IS_SANDBOX=1` to ensure `claude --dangerously-skip-permissions` works correctly even when running as root (which is required for file write access in rootless mode).
 
 ## What's NOT Protected
 
@@ -79,11 +79,11 @@ To ensure that files created inside the container are owned by you on the host (
 
 # 2. Run in your project directory
 cd ~/projects/my-app
-/path/to/agent-sandbox/run.sh
+/path/to/agent-silo/run.sh
 
 # 3. (Optional) Run with Docker-in-Docker support
-DOCKER=on /path/to/agent-sandbox/run.sh          # secure mode (targeted caps)
-DOCKER=privileged /path/to/agent-sandbox/run.sh   # privileged mode (full access)
+DOCKER=on /path/to/agent-silo/run.sh          # secure mode (targeted caps)
+DOCKER=privileged /path/to/agent-silo/run.sh   # privileged mode (full access)
 
 # 4. Inside the container, start your agent
 claude --dangerously-skip-permissions
@@ -129,7 +129,7 @@ See [test/README.md](test/README.md) for detailed testing documentation.
 
 ## Docker-in-Docker
 
-The sandbox supports running Docker inside the container for agents that need to build images or run containers.
+The silo supports running Docker inside the container for agents that need to build images or run containers.
 
 | Mode | Command | Security |
 |------|---------|----------|
@@ -138,7 +138,7 @@ The sandbox supports running Docker inside the container for agents that need to
 
 **Security notes:**
 - Both modes disable `no-new-privileges` (required for the Docker daemon).
-- Docker images/layers are persisted in a named volume (`agent-sandbox-docker-*`) across sessions.
+- Docker images/layers are persisted in a named volume (`agent-silo-docker-*`) across sessions.
 - Nested Docker containers create their own network bridges and bypass the iptables whitelist firewall. Treat DinD as having unrestricted network access.
 
 ## Customization
