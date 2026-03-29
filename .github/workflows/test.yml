@@ -38,7 +38,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: .
-          tags: agent-sandbox:latest
+          tags: agent-silo:latest
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
