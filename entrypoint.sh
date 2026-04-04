@@ -178,10 +178,12 @@ else
           done ) &
     else
         log ""
-        log "WARNING: Firewall initialization failed."
+        log "ERROR: Firewall initialization failed."
         log "This can happen in rootless Podman or restricted environments."
-        log "Consider using NETWORK=none for strict isolation instead."
+        log "Ensure the container has NET_ADMIN and NET_RAW capabilities."
+        log "To run without network isolation, set SKIP_FIREWALL=1."
         log ""
+        exit 1
     fi
 fi
 

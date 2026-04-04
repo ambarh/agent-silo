@@ -38,7 +38,7 @@ resolve_domain() {
     local ips="" ips6=""
     # Try 10 times to catch more IPs from rotation (many CDNs/APIs rotate DNS)
     for i in {1..10}; do
-        ips+="$(dig +short "$domain" A 2>/dev/null | grep -E '^[0-9]+\.' || true) "
+        ips+="$(dig +short "$domain" A 2>/dev/null | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || true) "
         ips6+="$(dig +short "$domain" AAAA 2>/dev/null | grep -E '^[0-9a-fA-F:]+$' || true) "
     done
     # Deduplicate
