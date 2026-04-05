@@ -20,11 +20,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE_NAME="${AGENT_SILO_IMAGE:-agent-silo}"
 TAG="${AGENT_SILO_TAG:-latest}"
-PROJECT_SLUG="$(basename "${1:-$(pwd)}")"
-CONTAINER_NAME="agent-silo-${PROJECT_SLUG}"
-
 PROJECT_DIR="${1:-$(pwd)}"
 PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
+PROJECT_SLUG="$(basename "$PROJECT_DIR")"
+CONTAINER_NAME="agent-silo-${PROJECT_SLUG}"
 
 if [ ! -d "$PROJECT_DIR" ]; then
     echo "Error: ${PROJECT_DIR} is not a directory"
