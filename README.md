@@ -89,6 +89,9 @@ DOCKER=privileged /path/to/agent-silo/run.sh   # privileged mode (full access)
 claude --dangerously-skip-permissions
 # OR
 gemini --yolo
+
+# 5. (Optional) Open additional shell sessions by just running the same command again
+/path/to/agent-silo/run.sh
 ```
 
 ## Files
@@ -98,7 +101,8 @@ gemini --yolo
 | `Dockerfile`         | Container image with agent tooling                   |
 | `init-firewall.sh`   | Network whitelist (runs at container start)           |
 | `build.sh`           | Builds the Docker image                              |
-| `run.sh`             | Launches the container with security flags            |
+| `run.sh`             | Launches the container, or attaches if already running |
+| `shell.sh`           | Opens an additional shell in a running container      |
 | `run-podman.sh`      | Podman variant (rootless by default)                  |
 | `whitelist.conf`     | Editable domain whitelist for the firewall            |
 

@@ -129,4 +129,12 @@ else
 fi
 
 echo ""
-podman "${PODMAN_ARGS[@]}" "${IMAGE_NAME}:${TAG}"
+
+# ── Launch or attach ─────────────────────────────────────────────────────────
+if podman inspect "${CONTAINER_NAME}" &>/dev/null; then
+    echo "Container already running — opening new shell session."
+    echo ""
+    exec "${SCRIPT_DIR}/shell.sh" "${PROJECT_DIR}"
+else
+    podman "${PODMAN_ARGS[@]}" "${IMAGE_NAME}:${TAG}"
+fi
