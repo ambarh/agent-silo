@@ -127,6 +127,11 @@ USER ${USERNAME}
 RUN curl -fsSL https://cli.kiro.dev/install | bash
 USER root
 
+# ── Install Antigravity CLI ──────────────────────────────────────────────────
+USER ${USERNAME}
+RUN curl -fsSL https://antigravity.google/cli/install.sh | bash
+USER root
+
 # ── Copy firewall script ─────────────────────────────────────────────────────
 COPY init-firewall.sh /usr/local/bin/init-firewall.sh
 COPY whitelist.conf /etc/agent-silo/whitelist.conf
@@ -141,9 +146,11 @@ RUN mkdir -p /commandhistory \
 # ── Agent config directories ──────────────────────────────────────────────────
 # Host credentials are mounted read-only at *-host paths; the entrypoint copies
 # them here so the agent user can read/write them regardless of UID remapping.
-RUN mkdir -p /home/${USERNAME}/.claude /home/${USERNAME}/.gemini /home/${USERNAME}/.kiro \
+RUN mkdir -p /home/${USERNAME}/.claude /home/${USERNAME}/.gemini \
+        /home/${USERNAME}/.gemini/antigravity-cli /home/${USERNAME}/.kiro \
         /home/${USERNAME}/.local/share/kiro-cli \
-    && chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.claude /home/${USERNAME}/.gemini /home/${USERNAME}/.kiro \
+    && chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.claude /home/${USERNAME}/.gemini \
+        /home/${USERNAME}/.gemini/antigravity-cli /home/${USERNAME}/.kiro \
     && chown -R ${USERNAME}:${USERNAME} /home/${USERNAME}/.local/share/kiro-cli
 
 # ── Git config ──────────────────────────────────────────────────────────────

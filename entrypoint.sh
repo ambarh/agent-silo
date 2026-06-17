@@ -94,6 +94,15 @@ for f in oauth_creds.json google_accounts.json; do
     fi
 done
 
+# ── Antigravity CLI config ────────────────────────────────────────────────────
+mkdir -p "${AGENT_HOME}/.gemini/antigravity-cli"
+if [ -f "${AGENT_HOME}/.gemini-host/antigravity-cli/settings.json" ]; then
+    cp --no-preserve=ownership "${AGENT_HOME}/.gemini-host/antigravity-cli/settings.json" \
+        "${AGENT_HOME}/.gemini/antigravity-cli/settings.json"
+    chown "${AGENT_USER}:${AGENT_USER}" "${AGENT_HOME}/.gemini/antigravity-cli/settings.json"
+    chmod 600 "${AGENT_HOME}/.gemini/antigravity-cli/settings.json"
+fi
+
 # ── Kiro CLI auth ───────────────────────────────────────────────────────
 # Kiro CLI stores auth tokens in a SQLite database at
 # ~/.local/share/kiro-cli/data.sqlite3. We preserve the container's database
@@ -199,6 +208,7 @@ log "║                                                             ║"
 log "║  Start your agent:                                          ║"
 log "║    claude --dangerously-skip-permissions                    ║"
 log "║    gemini --yolo                                            ║"
+log "║    agy --dangerously-skip-permissions                       ║"
 log "║    kiro-cli                                                 ║"
 log "║                                                             ║"
 log "║  Your local IDE sees all file changes in real time.         ║"
